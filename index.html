@@ -92,8 +92,22 @@
   .round:active { transform: scale(0.94); }
   .round:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
   .round[aria-pressed="true"] { background: #ffcf33; border-color: #fff; transform: scale(1.12); }
-  #mode { position: absolute; top: 2vh; right: 2vw; }
-  #voices {
+  #modes {
+    position: absolute; top: 2vh; right: 2vw;
+    display: flex; flex-direction: column; gap: 1.6vh;
+  }
+  #modes .round { width: min(10vw, 13vh); height: min(10vw, 13vh); font-size: min(5.5vw, 7vh); }
+  #faces { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #loading {
+    position: absolute; top: 50%; left: 50%; font-size: min(20vw, 26vh); line-height: 1;
+    margin: max(-10vw, -13vh) 0 0 max(-10vw, -13vh);
+    animation: tip 1.2s ease-in-out infinite;
+  }
+  @keyframes tip {
+    0%, 100% { transform: rotate(-15deg); }
+    50% { transform: rotate(15deg); }
+  }
+  #voices, #filters {
     position: absolute; left: 0; right: 0; bottom: 4vh;
     display: flex; justify-content: center; gap: min(3vw, 4vh);
   }
@@ -150,6 +164,7 @@
 </head>
 <body>
   <video id="cam" autoplay muted playsinline></video>
+  <canvas id="faces" aria-hidden="true" hidden></canvas>
   <div id="effects" aria-hidden="true"></div>
   <div id="toss" aria-hidden="true"></div>
   <div id="stage">
@@ -157,7 +172,19 @@
     <div id="word" aria-live="off"></div>
   </div>
   <button id="start" aria-label="Start">▶</button>
-  <button id="mode" class="round" aria-label="Parrot mode" hidden>🦜</button>
+  <div id="modes" role="group" aria-label="Mode" hidden>
+    <button class="round" data-mode="spell" aria-label="Spelling mode" aria-pressed="true">🔤</button>
+    <button class="round" data-mode="parrot" aria-label="Parrot mode" aria-pressed="false">🦜</button>
+    <button class="round" data-mode="face" aria-label="Face filter mode" aria-pressed="false">🎭</button>
+  </div>
+  <div id="filters" role="group" aria-label="Face filter" hidden>
+    <button class="round" data-filter="glasses" aria-label="Sunglasses" aria-pressed="true">🕶️</button>
+    <button class="round" data-filter="crown" aria-label="Crown" aria-pressed="false">👑</button>
+    <button class="round" data-filter="clown" aria-label="Clown" aria-pressed="false">🤡</button>
+    <button class="round" data-filter="dragon" aria-label="Dragon fire" aria-pressed="false">🐲</button>
+    <button class="round" data-filter="emoji" aria-label="Emoji head" aria-pressed="false">😀</button>
+  </div>
+  <div id="loading" aria-hidden="true" hidden>⏳</div>
   <div id="voices" role="group" aria-label="Voice" hidden>
     <button class="round" data-voice="normal" aria-label="Normal voice" aria-pressed="true">🙂</button>
     <button class="round" data-voice="chipmunk" aria-label="Chipmunk voice" aria-pressed="false">🐭</button>
@@ -167,6 +194,6 @@
   </div>
   <div id="status" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
