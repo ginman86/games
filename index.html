@@ -73,6 +73,22 @@
     font: 500 18px/1.4 system-ui, sans-serif; text-align: center;
   }
 
+  .round {
+    width: min(13vw, 18vh); height: min(13vw, 18vh); border-radius: 50%; padding: 0;
+    border: 0.5vh solid transparent; background: rgba(255, 255, 255, 0.85);
+    font-size: min(7.5vw, 10vh); line-height: 1; cursor: pointer;
+    box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.35);
+    touch-action: manipulation;
+  }
+  .round:active { transform: scale(0.94); }
+  .round:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .round[aria-pressed="true"] { background: #ffcf33; border-color: #fff; transform: scale(1.12); }
+  #mode { position: absolute; top: 2vh; right: 2vw; }
+  #voices {
+    position: absolute; left: 0; right: 0; bottom: 4vh;
+    display: flex; justify-content: center; gap: min(3vw, 4vh);
+  }
+
   #status {
     position: absolute; top: 2vh; left: 2vw;
     font-size: min(9vw, 14vh); line-height: 1;
@@ -131,6 +147,14 @@
     <div id="word" aria-live="off"></div>
   </div>
   <button id="start" aria-label="Start">▶</button>
+  <button id="mode" class="round" aria-label="Parrot mode" hidden>🦜</button>
+  <div id="voices" role="group" aria-label="Voice" hidden>
+    <button class="round" data-voice="normal" aria-label="Normal voice" aria-pressed="true">🙂</button>
+    <button class="round" data-voice="chipmunk" aria-label="Chipmunk voice" aria-pressed="false">🐭</button>
+    <button class="round" data-voice="monster" aria-label="Monster voice" aria-pressed="false">👹</button>
+    <button class="round" data-voice="robot" aria-label="Robot voice" aria-pressed="false">🤖</button>
+    <button class="round" data-voice="echo" aria-label="Echo voice" aria-pressed="false">⛰️</button>
+  </div>
   <div id="status" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
   <script type="module" src="app.js"></script>

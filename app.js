@@ -1,6 +1,7 @@
 // Word Mirror: the browser side. Camera, listening, the spelling animation,
 // read-back and effects. Word rules and timings live in words.js.
 import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue } from './words.js';
+import { Parrot } from './parrot.js';
 
 const $ = (id) => document.getElementById(id);
 const cam = $('cam');
@@ -10,6 +11,12 @@ const startBtn = $('start');
 const noticeEl = $('notice');
 const effectsEl = $('effects');
 const statusEl = $('status');
+const stageEl = $('stage');
+const modeBtn = $('mode');
+const voicesEl = $('voices');
+
+// 'spell' spells words on screen; 'parrot' plays his own voice back.
+let mode = 'spell';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -32,9 +39,12 @@ function setStatus(state) {
   statusEl.className = state;
 }
 
+let parrotState = 'asleep';
+
 function refreshStatus() {
   clearTimeout(thinkingTimer);
-  setStatus(speaking ? 'speaking' : running ? 'listening' : 'asleep');
+  if (mode === 'parrot') setStatus(parrotState === 'playing' ? 'speaking' : parrotState);
+  else setStatus(speaking ? 'speaking' : running ? 'listening' : 'asleep');
 }
 
 function flashThinking() {
@@ -58,6 +68,7 @@ let lastQueued = null;
 // One burst of speech puts at most one word on screen: the most interesting one.
 // Returns false when the burst had no word worth showing.
 function enqueue(transcript) {
+  if (mode !== 'spell') return true;
   const word = pickWord(cleanWords(transcript, names), names);
   if (!word) return false;
   // Repeating the word that is on screen or next in line does not queue it twice.
@@ -109,6 +120,7 @@ async function showWord(desc) {
     await sleep(CONFIG.highlightMs);
     span.classList.remove('lit');
   }
+  if (mode !== 'spell') return; // switched to parrot mode part-way through
   if (desc.emoji) {
     emojiEl.textContent = desc.emoji;
     emojiEl.classList.add('in');
@@ -129,7 +141,7 @@ async function showWord(desc) {
 // ---- Read-back ----
 
 function sayWord(text) {
-  if (!('speechSynthesis' in window)) return Promise.resolve();
+  if (mode !== 'spell' || !('speechSynthesis' in window)) return Promise.resolve();
   return new Promise((resolve) => {
     stopListening(); // so the page does not hear itself
     speaking = true;
@@ -243,6 +255,7 @@ function tryStart() {
 }
 
 function startListening() {
+  if (mode !== 'spell') return;
   wantListening = true;
   tryStart();
 }
@@ -301,6 +314,60 @@ function playEffect(effect) {
   setTimeout(() => batch.forEach((p) => p.remove()), CONFIG.effectMs);
 }
 
+// ---- Parrot mode ----
+
+const parrot = new Parrot((state) => {
+  parrotState = state;
+  refreshStatus();
+});
+let switching = false;
+
+async function setMode(next) {
+  if (next === mode || switching) return;
+  switching = true;
+  if (next === 'parrot') {
+    mode = 'parrot';
+    stopListening();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    while (queue.next() !== undefined); // forget words still waiting
+    skipHold?.();
+    wordEl.replaceChildren();
+    emojiEl.textContent = '';
+    stageEl.hidden = true;
+    voicesEl.hidden = false;
+    modeBtn.textContent = '🔤';
+    modeBtn.setAttribute('aria-label', 'Spelling mode');
+    parrotState = 'asleep';
+    statusEl.hidden = false;
+    refreshStatus();
+    try {
+      await parrot.start();
+    } catch {
+      showNotice('Allow the microphone for this page, then reload.');
+    }
+  } else {
+    parrot.stop();
+    mode = 'spell';
+    stageEl.hidden = false;
+    voicesEl.hidden = true;
+    modeBtn.textContent = '🦜';
+    modeBtn.setAttribute('aria-label', 'Parrot mode');
+    statusEl.hidden = !Recognition;
+    refreshStatus();
+    startListening();
+  }
+  switching = false;
+}
+
+modeBtn.addEventListener('click', () => setMode(mode === 'spell' ? 'parrot' : 'spell'));
+
+voicesEl.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-voice]');
+  if (!button) return;
+  parrot.setVoice(button.dataset.voice);
+  for (const b of voicesEl.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+});
+
 // ---- Start ----
 
 // For checking the page without a microphone: ?say=dog,rain,hippopotamus
@@ -313,6 +380,7 @@ if (!Recognition) {
 
 startBtn.addEventListener('click', () => {
   startBtn.hidden = true;
+  modeBtn.hidden = false;
   // iPad and iPhone only allow speech that begins with a tap, so start a silent one now.
   if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
   startCamera();
@@ -324,6 +392,7 @@ startBtn.addEventListener('click', () => {
   }
   showLoop();
   if (testWords) {
+    window.__parrot = parrot; // lets a test feed it sound without a microphone
     const each = testWords.split(',');
     // Each comma-separated piece is one burst; spaced out so the short queue is not overrun.
     each.forEach((burst, i) => setTimeout(() => enqueue(burst), i * 100));
