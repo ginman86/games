@@ -5,7 +5,8 @@ export const CONFIG = {
   letterMs: 600, // gap between letters landing
   highlightMs: 400, // how long each letter stays lit
   holdMs: 2000, // how long a finished word stays before the next
-  queueMax: 5, // words allowed to wait in line
+  queueMax: 2, // words allowed to wait in line; small, so the screen stays current
+  minHoldMs: 600, // a finished word stays at least this long when another is waiting
   sillyChance: 0.2, // share of words read back in a silly voice
   effectMs: 4000, // how long rain, snow, balloons and confetti last
   lang: 'en-US',
@@ -167,6 +168,46 @@ export function describeWord(word, names = CONFIG.names) {
     effect: own(EFFECTS, word),
     size: own(SIZES, word) ?? 'normal',
   };
+}
+
+// Conversational filler that is never worth spelling: "it", "something", "want".
+const FILLER = new Set(`
+  a an the this that these those it its he she we they you i me my mine your yours his her hers
+  him our ours us them their theirs who what when where why how which
+  is am are was were be been being do does did done doing have has had having
+  can could will would shall should may might must
+  don doesn didn isn aren wasn weren can couldn won wouldn shouldn ain let lets
+  and or but so if then than because as of at to in on for with from by about into onto up
+  down out off over under there here now just very really too also not no yes yeah yep nope
+  ok okay oh um uh hmm hey hi well like some any all more one something anything nothing
+  everything someone anyone thing things stuff got get gets getting go goes going gonna went
+  want wants wanna need put look looks see saw say said says know think make made come came
+  again please thanks thank maybe still only even much many lot lots bit little other another
+`.split(/\s+/).filter(Boolean));
+
+function isFiller(word) {
+  return FILLER.has(word) || FILLER.has(word.split("'")[0]);
+}
+
+// From one burst of speech, picks the single word most worth spelling, or null.
+// A special name beats a word with a picture, colour or effect, which beats a
+// plain word. Between equals the later word wins, since that is usually the noun.
+export function pickWord(words, names = CONFIG.names) {
+  let best = null;
+  let bestScore = 0;
+  for (const word of words) {
+    const d = describeWord(word, names);
+    let score;
+    if (d.effect === 'confetti') score = 3;
+    else if (isFiller(word)) continue;
+    else if (d.emoji || d.color || d.effect || d.size !== 'normal') score = 2;
+    else score = 1;
+    if (score >= bestScore) {
+      best = word;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 // Words waiting to be shown. When full, the oldest waiting word is dropped.

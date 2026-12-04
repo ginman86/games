@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, cleanWords, describeWord, parseNames, WordQueue } from './words.js';
+import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue } from './words.js';
 
 test('CONFIG carries the timings from the design', () => {
   assert.equal(CONFIG.letterMs, 600);
   assert.equal(CONFIG.highlightMs, 400);
   assert.equal(CONFIG.holdMs, 2000);
-  assert.equal(CONFIG.queueMax, 5);
+  assert.equal(CONFIG.queueMax, 2);
   assert.equal(CONFIG.sillyChance, 0.2);
   assert.equal(CONFIG.effectMs, 4000);
   assert.equal(CONFIG.lang, 'en-US');
@@ -119,4 +119,30 @@ test('parseNames reads special names from the address', () => {
 test('cleanWords and describeWord use no names unless given some', () => {
   assert.deepEqual(cleanWords('olivr'), ['olivr']);
   assert.equal(describeWord('oliver').effect, null);
+});
+
+test('pickWord ignores conversational filler', () => {
+  assert.equal(pickWord(['it']), null);
+  assert.equal(pickWord(['i', 'want', 'something']), null);
+  assert.equal(pickWord(["it's", 'over', 'there']), null);
+  assert.equal(pickWord(["don't", 'do', 'that']), null);
+  assert.equal(pickWord([]), null);
+});
+
+test('pickWord takes one word from a burst, preferring one with a picture or effect', () => {
+  assert.equal(pickWord(['look', 'at', 'the', 'dog', 'running', 'outside']), 'dog');
+  assert.equal(pickWord(['i', 'want', 'the', 'big', 'red', 'truck']), 'truck');
+  assert.equal(pickWord(['is', 'it', 'going', 'to', 'snow', 'today']), 'snow');
+});
+
+test('pickWord falls back to the last plain word', () => {
+  assert.equal(pickWord(['we', 'went', 'outside', 'and', 'jumped']), 'jumped');
+});
+
+test('pickWord puts a special name first', () => {
+  assert.equal(pickWord(['oliver', 'has', 'a', 'dog'], ['oliver']), 'oliver');
+});
+
+test('pickWord treats yes, no and hi as filler even though they have pictures', () => {
+  assert.equal(pickWord(['no', 'hi', 'yes']), null);
 });

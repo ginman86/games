@@ -1,6 +1,6 @@
 // Word Mirror: the browser side. Camera, listening, the spelling animation,
 // read-back and effects. Word rules and timings live in words.js.
-import { CONFIG, cleanWords, describeWord, parseNames, WordQueue } from './words.js';
+import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const cam = $('cam');
@@ -25,10 +25,20 @@ const names = [...CONFIG.names, ...parseNames(location.search)];
 
 const queue = new WordQueue(CONFIG.queueMax);
 let wake = null;
+let skipHold = null;
+let showing = null;
+let lastQueued = null;
 
+// One burst of speech puts at most one word on screen: the most interesting one.
 function enqueue(transcript) {
-  for (const word of cleanWords(transcript, names)) queue.push(word);
+  const word = pickWord(cleanWords(transcript, names), names);
+  if (!word) return;
+  // Repeating the word that is on screen or next in line does not queue it twice.
+  if (word === showing || (queue.length > 0 && word === lastQueued)) return;
+  lastQueued = word;
+  queue.push(word);
   wake?.();
+  skipHold?.();
 }
 
 async function showLoop() {
@@ -39,7 +49,9 @@ async function showLoop() {
       wake = null;
       continue;
     }
+    showing = word;
     await showWord(describeWord(word, names));
+    showing = null;
   }
 }
 
@@ -75,7 +87,15 @@ async function showWord(desc) {
   }
   if (desc.effect) playEffect(desc.effect);
   await sayWord(desc.text);
-  await sleep(CONFIG.holdMs);
+  // Hold the finished word, but move on early when he has said something new.
+  await sleep(CONFIG.minHoldMs);
+  if (queue.length === 0) {
+    await Promise.race([
+      sleep(CONFIG.holdMs - CONFIG.minHoldMs),
+      new Promise((resolve) => { skipHold = resolve; }),
+    ]);
+    skipHold = null;
+  }
 }
 
 // ---- Read-back ----
@@ -259,5 +279,9 @@ startBtn.addEventListener('click', () => {
     startListening();
   }
   showLoop();
-  if (testWords) enqueue(testWords.replaceAll(',', ' '));
+  if (testWords) {
+    const each = testWords.split(',');
+    // Each comma-separated piece is one burst; spaced out so the short queue is not overrun.
+    each.forEach((burst, i) => setTimeout(() => enqueue(burst), i * 100));
+  }
 });
