@@ -9,6 +9,7 @@ const emojiEl = $('emoji');
 const startBtn = $('start');
 const noticeEl = $('notice');
 const effectsEl = $('effects');
+const statusEl = $('status');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -16,6 +17,31 @@ const rand = (min, max) => min + Math.random() * (max - min);
 function showNotice(text) {
   noticeEl.textContent = text;
   noticeEl.hidden = false;
+}
+
+// ---- The listening indicator ----
+
+// 👂 listening (wiggles while it hears a voice), 🔊 the computer is talking,
+// 🤔 heard something but found no word worth spelling, 😴 not listening.
+const STATUS = { listening: '👂', hearing: '👂', speaking: '🔊', thinking: '🤔', asleep: '😴' };
+let speaking = false;
+let thinkingTimer = null;
+
+function setStatus(state) {
+  statusEl.textContent = STATUS[state];
+  statusEl.className = state;
+}
+
+function refreshStatus() {
+  clearTimeout(thinkingTimer);
+  setStatus(speaking ? 'speaking' : running ? 'listening' : 'asleep');
+}
+
+function flashThinking() {
+  if (speaking) return;
+  clearTimeout(thinkingTimer);
+  setStatus('thinking');
+  thinkingTimer = setTimeout(refreshStatus, 1200);
 }
 
 // ---- The queue and the show loop ----
@@ -30,15 +56,17 @@ let showing = null;
 let lastQueued = null;
 
 // One burst of speech puts at most one word on screen: the most interesting one.
+// Returns false when the burst had no word worth showing.
 function enqueue(transcript) {
   const word = pickWord(cleanWords(transcript, names), names);
-  if (!word) return;
+  if (!word) return false;
   // Repeating the word that is on screen or next in line does not queue it twice.
-  if (word === showing || (queue.length > 0 && word === lastQueued)) return;
+  if (word === showing || (queue.length > 0 && word === lastQueued)) return true;
   lastQueued = word;
   queue.push(word);
   wake?.();
   skipHold?.();
+  return true;
 }
 
 async function showLoop() {
@@ -104,6 +132,8 @@ function sayWord(text) {
   if (!('speechSynthesis' in window)) return Promise.resolve();
   return new Promise((resolve) => {
     stopListening(); // so the page does not hear itself
+    speaking = true;
+    refreshStatus();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = CONFIG.lang;
     utterance.rate = 0.8;
@@ -114,6 +144,8 @@ function sayWord(text) {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      speaking = false;
+      refreshStatus();
       startListening();
       resolve();
     };
@@ -149,13 +181,22 @@ function setUpListening() {
   rec.onstart = () => {
     running = true;
     starting = false;
+    refreshStatus();
+  };
+  rec.onspeechstart = () => {
+    if (running && !speaking) setStatus('hearing');
+  };
+  rec.onspeechend = () => {
+    if (statusEl.className === 'hearing') refreshStatus();
   };
   rec.onresult = (event) => {
     retryMs = RETRY_MIN_MS;
     errorCount = 0;
     noticeEl.hidden = true;
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) enqueue(event.results[i][0].transcript);
+      if (!event.results[i].isFinal) continue;
+      if (enqueue(event.results[i][0].transcript)) refreshStatus();
+      else flashThinking();
     }
   };
   rec.onerror = (event) => {
@@ -170,6 +211,7 @@ function setUpListening() {
   rec.onend = () => {
     running = false;
     starting = false;
+    refreshStatus();
     if (refused) return;
     if (errored && ++errorCount >= 3) {
       showNotice('The page cannot hear. Check the microphone and the internet, and close other tabs of this page.');
@@ -275,6 +317,8 @@ startBtn.addEventListener('click', () => {
   if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
   startCamera();
   if (Recognition) {
+    statusEl.hidden = false;
+    refreshStatus();
     setUpListening();
     startListening();
   }
