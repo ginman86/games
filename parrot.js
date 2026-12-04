@@ -1,6 +1,6 @@
 // Parrot mode: records what is said and plays it straight back, optionally in
 // a funny voice. The decision about when he has finished talking is in vad.js.
-import { VoiceDetector } from './vad.js?v=7';
+import { VoiceDetector } from './vad.js?v=8';
 
 // rate changes speed and pitch together, like a tape played fast or slow.
 export const VOICES = {
@@ -36,7 +36,7 @@ export class Parrot {
     });
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
-    await ctx.audioWorklet.addModule('recorder-worklet.js?v=7');
+    await ctx.audioWorklet.addModule('recorder-worklet.js?v=8');
     if (runId !== this.#runId) {
       // Stopped while the microphone was still being set up.
       stream.getTracks().forEach((track) => track.stop());

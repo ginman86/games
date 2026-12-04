@@ -1,6 +1,7 @@
 // Face filter mode: finds faces in the camera picture and draws emoji on them.
 // The face-tracking library is only downloaded the first time this mode is used.
-import { mapPoint, faceMetrics } from './face-geometry.js?v=7';
+import { mapPoint, faceMetrics } from './face-geometry.js?v=8';
+import { Muncher } from './muncher.js?v=8';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
@@ -11,6 +12,7 @@ const USED = [10, 152, 33, 263, 1, 13, 14, 61, 291, 234, 454];
 const MOUTH_OPEN = 0.08; // lip gap, as a share of face height, that counts as open
 const SMILE = 0.43; // mouth width, as a share of face width, that counts as a smile
 const FLAME_MS = 700;
+const FONT = '"Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif';
 
 export class FaceFilters {
   #video;
@@ -23,16 +25,34 @@ export class FaceFilters {
   #lastVideoTime = -1;
   #faces = [];
   #flames = [];
+  #muncher = null;
+  #fallbackWord;
+  #onEvent;
+  #lastTick = 0;
 
-  constructor(video, canvas) {
+  // fallbackWord() gives a { text, emoji } word for the letter muncher;
+  // onEvent is told when a letter is eaten or a word is finished.
+  constructor(video, canvas, { fallbackWord, onEvent }) {
     this.#video = video;
     this.#canvas = canvas;
     this.#ctx = canvas.getContext('2d');
+    this.#fallbackWord = fallbackWord;
+    this.#onEvent = onEvent;
+  }
+
+  // Offers a word he just said to the letter muncher, for its next round.
+  offerWord(word) {
+    this.#muncher?.setWord(word);
   }
 
   setFilter(name) {
     this.#filter = name;
     this.#flames = [];
+    this.#muncher = null;
+    if (name === 'munch') {
+      this.#muncher = new Muncher(this.#fallbackWord);
+      this.#muncher.start();
+    }
   }
 
   // Number of faces found in the latest camera frame.
@@ -97,6 +117,13 @@ export class FaceFilters {
     ctx.clearRect(0, 0, viewW, viewH);
     for (const face of this.#faces) this.#drawFace(face, now);
     this.#drawFlames(now);
+    if (this.#muncher) {
+      const mouths = this.#faces.map((f) => ({ x: f.mouth.x, y: f.mouth.y, open: f.mouthOpen > MOUTH_OPEN, size: f.width * 0.45 }));
+      const dt = Math.min(100, now - (this.#lastTick || now));
+      this.#muncher.update(dt, viewW, viewH, mouths).forEach(this.#onEvent);
+      this.#drawMuncher(viewW, viewH);
+    }
+    this.#lastTick = now;
   };
 
   #emoji(char, x, y, size, angle = 0, alpha = 1) {
@@ -152,6 +179,34 @@ export class FaceFilters {
         break;
       }
     }
+  }
+
+  #text(char, x, y, size, fill) {
+    const ctx = this.#ctx;
+    ctx.font = `800 ${size}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = size * 0.14;
+    ctx.strokeStyle = '#111';
+    ctx.strokeText(char, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(char, x, y);
+  }
+
+  // The word across the top (eaten letters lit up) and the letter that is falling.
+  #drawMuncher(viewW, viewH) {
+    const { word, emoji, eaten, falling } = this.#muncher.state;
+    const letters = Array.from(word);
+    const size = Math.min((viewW * 0.7) / (letters.length + 1.5), viewH * 0.13);
+    const step = size * 0.8;
+    const startX = viewW / 2 - (step * (letters.length - 1 + (emoji ? 1.4 : 0))) / 2;
+    const y = viewH * 0.1;
+    letters.forEach((char, i) => {
+      this.#text(char, startX + i * step, y, size, i < eaten ? '#ffe14d' : 'rgba(255, 255, 255, 0.45)');
+    });
+    if (emoji) this.#emoji(emoji, startX + letters.length * step + size * 0.3, y, size);
+    if (falling) this.#text(falling.char, falling.x, falling.y, falling.size, '#fff');
   }
 
   #drawFlames(now) {

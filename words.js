@@ -47,7 +47,15 @@ const COLORS = {
   purple: '#8e24aa', pink: '#ec407a', black: '#212121', white: '#ffffff', brown: '#6d4c41',
 };
 
-const EFFECTS = { rain: 'rain', snow: 'snow', balloon: 'balloon', balloons: 'balloon' };
+// Magic words. The first group fills the screen with things; the second group
+// does something to the whole picture.
+const EFFECTS = {
+  rain: 'rain', snow: 'snow', balloon: 'balloon', balloons: 'balloon',
+  firework: 'fireworks', fireworks: 'fireworks', bubble: 'bubbles', bubbles: 'bubbles',
+  heart: 'hearts', hearts: 'hearts', love: 'hearts', star: 'stars', stars: 'stars',
+  flip: 'flip', upside: 'flip', spin: 'spin', spinning: 'spin', disco: 'disco', dance: 'disco',
+  night: 'night', dark: 'night', zoom: 'zoom', giant: 'zoom', huge: 'zoom',
+};
 
 const SIZES = { big: 'big', tiny: 'tiny' };
 
@@ -77,6 +85,9 @@ const EMOJI = {
   // body
   hand: '✋', foot: '🦶', feet: '🦶', eye: '👁️', ear: '👂', nose: '👃', mouth: '👄', tooth: '🦷',
   teeth: '🦷',
+  // magic words
+  firework: '🎆', bubble: '🫧', disco: '🪩', dance: '💃', night: '🌃', dark: '🌃', spin: '🌀',
+  flip: '🙃', zoom: '🔍', giant: '🦕',
   // toys, home and outside
   ball: '⚽', balloon: '🎈', book: '📖', robot: '🤖', teddy: '🧸', toy: '🧸', block: '🧱',
   drum: '🥁', guitar: '🎸', house: '🏠', home: '🏠', bed: '🛏️', door: '🚪', chair: '🪑',
@@ -248,5 +259,52 @@ export class WordStream {
     if (upTo <= given) return [];
     this.#given.set(resultIndex, upTo);
     return words.slice(given, upTo);
+  }
+}
+
+// Pictures for the "say what you see" game. Each has its own emoji above.
+export const PICTURE_WORDS = [
+  'dog', 'cat', 'cow', 'pig', 'duck', 'fish', 'frog', 'bear', 'lion', 'monkey', 'elephant', 'bee',
+  'butterfly', 'snake', 'turtle', 'apple', 'banana', 'pizza', 'cake', 'cookie', 'egg', 'car',
+  'truck', 'bus', 'train', 'plane', 'boat', 'rocket', 'sun', 'moon', 'star', 'tree', 'flower',
+  'ball', 'book', 'house', 'hat', 'shoe', 'key', 'robot', 'rainbow', 'fire',
+];
+
+// One round after another of "say what you see".
+export class Challenge {
+  #words;
+  #random;
+  #bag = [];
+  #word = null;
+
+  constructor(words = PICTURE_WORDS, random = Math.random) {
+    this.#words = words;
+    this.#random = random;
+    this.next();
+  }
+
+  get current() {
+    return { word: this.#word, emoji: EMOJI[this.#word] };
+  }
+
+  // Moves to the next picture. Every picture comes up once before any repeats.
+  next() {
+    if (this.#bag.length === 0) {
+      const bag = [...this.#words];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(this.#random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      // The next one is taken from the end; do not let it repeat the last picture.
+      if (bag.length > 1 && bag.at(-1) === this.#word) [bag[0], bag[bag.length - 1]] = [bag.at(-1), bag[0]];
+      this.#bag = bag;
+    }
+    this.#word = this.#bag.pop();
+  }
+
+  // True when any of the words he said names the picture: "dog", "dogs" or "puppy".
+  matches(words) {
+    const wanted = EMOJI[this.#word];
+    return words.some((word) => lookup(EMOJI, word) === wanted);
   }
 }

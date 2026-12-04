@@ -1,8 +1,11 @@
 // Word Mirror: the browser side. Camera, listening, the spelling animation,
 // read-back and effects. Word rules and timings live in words.js.
-import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue, WordStream } from './words.js?v=7';
-import { Parrot } from './parrot.js?v=7';
-import { FaceFilters } from './faces.js?v=7';
+import {
+  Challenge, CONFIG, cleanWords, describeWord, parseNames, pickWord, PICTURE_WORDS, WordQueue, WordStream,
+} from './words.js?v=8';
+import * as sound from './sound.js?v=8';
+import { Parrot } from './parrot.js?v=8';
+import { FaceFilters } from './faces.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const cam = $('cam');
@@ -17,11 +20,14 @@ const modesEl = $('modes');
 const filtersEl = $('filters');
 const facesEl = $('faces');
 const loadingEl = $('loading');
+const starsEl = $('stars');
+const starCountEl = $('starCount');
 const voicesEl = $('voices');
 const tossEl = $('toss');
 
 // 'spell' spells one word at a time; 'parrot' plays his own voice back;
-// 'face' draws filters on faces. The last two also throw every word on screen.
+// 'face' draws filters on faces (both also throw every word on screen);
+// 'quiz' shows a picture and waits for him to say what it is.
 let mode = 'spell';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -117,8 +123,9 @@ async function showWord(desc) {
   // sideways as each one lands.
   wordEl.replaceChildren(...letters);
 
-  for (const span of letters) {
+  for (const [i, span] of letters.entries()) {
     span.classList.add('in');
+    sound.blip(i);
     await sleep(CONFIG.letterMs);
   }
   for (const span of letters) {
@@ -132,6 +139,8 @@ async function showWord(desc) {
     emojiEl.classList.add('in');
   }
   if (desc.effect) playEffect(desc.effect);
+  sound.fanfare();
+  await sleep(450);
   await sayWord(desc.text);
   // Hold the finished word, but move on early when he has said something new.
   await sleep(CONFIG.minHoldMs);
@@ -147,7 +156,7 @@ async function showWord(desc) {
 // ---- Read-back ----
 
 function sayWord(text) {
-  if (mode !== 'spell' || !('speechSynthesis' in window)) return Promise.resolve();
+  if (mode === 'parrot' || !('speechSynthesis' in window)) return Promise.resolve();
   return new Promise((resolve) => {
     stopListening(); // so the page does not hear itself
     speaking = true;
@@ -213,15 +222,7 @@ function setUpListening() {
     errorCount = 0;
     noticeEl.hidden = true;
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      if (mode !== 'spell') {
-        const words = cleanWords(result[0].transcript, names);
-        stream.next(i, words, result.isFinal).forEach(tossWord);
-        continue;
-      }
-      if (!result.isFinal) continue;
-      if (enqueue(result[0].transcript)) refreshStatus();
-      else flashThinking();
+      hear(event.results[i][0].transcript, event.results[i].isFinal, i);
     }
   };
   rec.onerror = (event) => {
@@ -256,6 +257,25 @@ function setUpListening() {
     }
     setTimeout(tryStart, delay);
   };
+}
+
+// Acts on something the recogniser heard. isFinal is false for a live guess
+// that may still change; index numbers the results within one listening session.
+function hear(transcript, isFinal, index) {
+  const words = cleanWords(transcript, names);
+  if (mode === 'quiz') {
+    if (challenge.matches(words)) quizReveal(true);
+  } else if (mode === 'spell') {
+    if (!isFinal) return;
+    if (enqueue(transcript)) refreshStatus();
+    else flashThinking();
+  } else {
+    stream.next(index, words, isFinal).forEach(tossWord);
+    if (mode === 'face' && isFinal) {
+      const word = pickWord(words, names);
+      if (word) faces.offerWord(describeWord(word, names));
+    }
+  }
 }
 
 function tryStart() {
@@ -295,14 +315,33 @@ async function startCamera() {
 
 // ---- Effects ----
 
+// anim names a CSS animation where it differs from the effect's own name.
 const EFFECTS = {
   rain: { emoji: ['💧'], minMs: 900, maxMs: 1400, drift: 0 },
   snow: { emoji: ['❄️'], minMs: 2800, maxMs: 3600, drift: 12 },
   balloon: { emoji: ['🎈'], minMs: 2500, maxMs: 3500, drift: 6 },
   confetti: { emoji: ['🎉', '🎊', '⭐'], minMs: 1800, maxMs: 3000, drift: 10 },
+  bubbles: { emoji: ['🫧'], minMs: 2600, maxMs: 3600, drift: 8, anim: 'balloon' },
+  hearts: { emoji: ['❤️', '💖', '💕'], minMs: 2400, maxMs: 3400, drift: 6, anim: 'balloon' },
+  stars: { emoji: ['⭐', '🌟', '✨'], minMs: 1800, maxMs: 3000, drift: 10, anim: 'confetti' },
+  fireworks: { emoji: ['🎆', '🎇', '✨'], minMs: 900, maxMs: 1500, drift: 0, anim: 'burst' },
 };
 
+// Magic words that change the whole picture for a few seconds.
+const SCREEN_EFFECTS = ['flip', 'spin', 'disco', 'night', 'zoom'];
+let screenTimer = null;
+
+function screenEffect(name) {
+  clearTimeout(screenTimer);
+  document.body.classList.remove(...SCREEN_EFFECTS.map((n) => `fx-${n}`));
+  void document.body.offsetWidth; // so saying the same word twice starts it again
+  document.body.classList.add(`fx-${name}`);
+  screenTimer = setTimeout(() => document.body.classList.remove(`fx-${name}`), 6000);
+  if (name === 'night') playEffect('stars');
+}
+
 function playEffect(effect) {
+  if (SCREEN_EFFECTS.includes(effect)) return screenEffect(effect);
   const spec = EFFECTS[effect];
   if (!spec) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -316,7 +355,8 @@ function playEffect(effect) {
       p.className = 'p p-still';
       p.style.top = `${rand(5, 60)}vh`;
     } else {
-      p.className = `p p-${effect}`;
+      p.className = `p p-${spec.anim ?? effect}`;
+      if (spec.anim === 'burst') p.style.top = `${rand(5, 65)}vh`;
       const duration = rand(spec.minMs, spec.maxMs);
       p.style.animationDuration = `${duration}ms`;
       p.style.animationDelay = `${rand(0, CONFIG.effectMs - duration)}ms`;
@@ -344,6 +384,31 @@ const parrot = new Parrot((state) => {
 
 // ---- Words thrown on screen in parrot and face modes ----
 
+// Tapping a flying word pops it.
+function popWord(el) {
+  const box = el.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  el.remove();
+  sound.pop();
+  const bits = ['💥', '✨', '✨', '✨', '✨', '✨'].map((char, i) => {
+    const bit = document.createElement('span');
+    bit.className = 'bit';
+    bit.textContent = char;
+    bit.style.left = `${x}px`;
+    bit.style.top = `${y}px`;
+    const angle = (i / 5) * 2 * Math.PI;
+    const reach = i === 0 ? 0 : rand(8, 14);
+    const frames = [
+      { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 1 },
+      { transform: `translate(-50%, -50%) translate(${Math.cos(angle) * reach}vw, ${Math.sin(angle) * reach}vw) scale(${i === 0 ? 1.8 : 1})`, opacity: 0 },
+    ];
+    bit.animate(frames, { duration: 450, easing: 'ease-out', fill: 'both' }).onfinish = () => bit.remove();
+    return bit;
+  });
+  tossEl.append(...bits);
+}
+
 const stream = new WordStream();
 const TOSS_COLORS = ['#ffffff', '#ffe14d', '#ff8a65', '#4dd0e1', '#aed581', '#f48fb1', '#ce93d8'];
 const TOSS_MAX = 14;
@@ -359,6 +424,8 @@ function tossWord(word) {
   const size = rand(5, 8) * (special ? 1.4 : 1) * ({ big: 1.6, tiny: 0.5 }[desc.size] ?? 1);
   el.style.fontSize = `min(${size}vw, ${90 / Array.from(el.textContent).length * 1.6}vw)`;
   tossEl.append(el);
+  sound.pop();
+  el.addEventListener('pointerdown', () => popWord(el), { once: true });
   while (tossEl.children.length > TOSS_MAX) tossEl.firstChild.remove();
   if (desc.effect) playEffect(desc.effect);
 
@@ -384,12 +451,99 @@ function tossWord(word) {
       ];
   el.animate(frames, { duration: 3800, fill: 'both' }).onfinish = () => el.remove();
 }
-const faces = new FaceFilters(cam, facesEl);
+const faces = new FaceFilters(cam, facesEl, {
+  fallbackWord() {
+    const text = PICTURE_WORDS[Math.floor(Math.random() * PICTURE_WORDS.length)];
+    return { text, emoji: describeWord(text).emoji };
+  },
+  onEvent(event) {
+    if (event.type === 'eat') sound.chomp();
+    if (event.type === 'done') {
+      sound.fanfare();
+      playEffect('confetti');
+      sayWord(event.word);
+    }
+  },
+});
+
+// ---- Say what you see ----
+
+const challenge = new Challenge();
+let quizTimers = [];
+let quizBusy = false;
+let stars = 0;
+
+function quizClearTimers() {
+  quizTimers.forEach(clearTimeout);
+  quizTimers = [];
+}
+
+// Shows the current picture with a blank for each letter of its word.
+function quizShow() {
+  quizClearTimers();
+  quizBusy = false;
+  const { word, emoji } = challenge.current;
+  const letters = Array.from(word).map((ch) => {
+    const span = document.createElement('span');
+    span.className = 'letter';
+    span.textContent = ch;
+    return span;
+  });
+  wordEl.style.setProperty('--n', letters.length + 1);
+  wordEl.style.setProperty('--scale', 0.8);
+  wordEl.style.setProperty('--fill', '#fff');
+  wordEl.style.setProperty('--stroke', '#111');
+  wordEl.replaceChildren(...letters);
+  emojiEl.textContent = emoji;
+  emojiEl.classList.remove('in');
+  void emojiEl.offsetWidth;
+  emojiEl.classList.add('in');
+  quizTimers.push(
+    setTimeout(() => {
+      letters[0].classList.add('in'); // a hint: the first letter
+      sound.blip(0);
+    }, 10000),
+    setTimeout(() => quizReveal(false), 30000),
+  );
+}
+
+// Fills in the word, with a star if he said it, then moves to the next picture.
+async function quizReveal(won) {
+  if (quizBusy || mode !== 'quiz') return;
+  quizBusy = true;
+  quizClearTimers();
+  const { word } = challenge.current;
+  if (won) {
+    stars++;
+    starCountEl.textContent = stars;
+    sound.ding();
+    playEffect('confetti');
+  }
+  for (const [i, span] of [...wordEl.children].entries()) {
+    if (!span.classList.contains('in')) {
+      span.classList.add('in');
+      sound.blip(i);
+      await sleep(180);
+    }
+  }
+  await sleep(300);
+  if (mode !== 'quiz') return;
+  await sayWord(word);
+  await sleep(1500);
+  if (mode !== 'quiz') return;
+  challenge.next();
+  quizShow();
+}
+
+// Tapping the picture gives the answer and moves on.
+emojiEl.addEventListener('click', () => quizReveal(false));
 let switching = false;
 
 function showModeUi() {
   for (const b of modesEl.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-  stageEl.hidden = mode !== 'spell';
+  stageEl.hidden = mode !== 'spell' && mode !== 'quiz';
+  stageEl.classList.toggle('quizzing', mode === 'quiz');
+  starsEl.hidden = mode !== 'quiz';
   voicesEl.hidden = mode !== 'parrot';
   filtersEl.hidden = mode !== 'face';
   facesEl.hidden = mode !== 'face';
@@ -403,7 +557,8 @@ async function setMode(next) {
   // Leave the old mode.
   if (mode === 'parrot') parrot.stop();
   if (mode === 'face') faces.stop();
-  if (mode === 'spell') {
+  if (mode === 'quiz') quizClearTimers();
+  if (mode === 'spell' || mode === 'quiz') {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     while (queue.next() !== undefined); // forget words still waiting
     skipHold?.();
@@ -414,6 +569,8 @@ async function setMode(next) {
 
   // Enter the new one. Every mode listens for words; parrot pauses that while it plays.
   mode = next;
+  sound.setMuted(mode === 'parrot'); // so the effects are not recorded with his voice
+  if (mode === 'quiz') quizShow();
   parrotState = 'asleep';
   showModeUi();
   refreshStatus();
@@ -471,6 +628,7 @@ if (!Recognition) {
 startBtn.addEventListener('click', () => {
   startBtn.hidden = true;
   modesEl.hidden = false;
+  sound.unlock();
   // iPad and iPhone only allow speech that begins with a tap, so start a silent one now.
   if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
   startCamera();
@@ -485,6 +643,7 @@ startBtn.addEventListener('click', () => {
     window.__parrot = parrot; // lets a test feed it sound without a microphone
     window.__toss = tossWord;
     window.__faces = faces;
+    window.__hear = hear;
     const each = testWords.split(',');
     // Each comma-separated piece is one burst; spaced out so the short queue is not overrun.
     each.forEach((burst, i) => setTimeout(() => enqueue(burst), i * 100));

@@ -21,6 +21,22 @@
     object-fit: cover; transform: scaleX(-1);
   }
 
+  #view { position: absolute; inset: 0; transition: transform 0.7s ease, filter 0.7s ease; }
+  /* Magic words that change the whole picture. */
+  body.fx-flip #view { transform: rotate(180deg); }
+  body.fx-zoom #view { transform: scale(1.8); }
+  body.fx-night #view { filter: brightness(0.4) saturate(0.7) hue-rotate(190deg); }
+  body.fx-spin #view { animation: spin 2s ease-in-out 3; }
+  body.fx-disco #view { animation: disco 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes disco {
+    from { filter: saturate(2.2) hue-rotate(0deg); }
+    to { filter: saturate(2.2) hue-rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.fx-spin #view, body.fx-disco #view { animation: none; }
+  }
+
   #effects { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 
   #stage {
@@ -80,12 +96,25 @@
     -webkit-text-stroke: 0.09em var(--stroke); paint-order: stroke fill;
     text-shadow: 0 0.05em 0.12em rgba(0, 0, 0, 0.55);
     will-change: transform, opacity;
+    pointer-events: auto; cursor: pointer; touch-action: manipulation;
+  }
+  .bit { position: absolute; font-size: 6vw; line-height: 1; pointer-events: none; }
+
+  /* Say what you see: a blank under each letter until it is revealed. */
+  #stage.quizzing #emoji { font-size: min(26vw, 38vh); pointer-events: auto; cursor: pointer; }
+  #stage.quizzing .letter { opacity: 1; margin: 0 0.06em; border-bottom: 0.08em solid rgba(255, 255, 255, 0.9); }
+  #stage.quizzing .letter:not(.in) { color: transparent; -webkit-text-stroke-color: transparent; text-shadow: none; }
+  #stars {
+    position: absolute; top: 2vh; left: 50%; transform: translateX(-50%);
+    font-size: min(7vw, 10vh); line-height: 1; color: #fff;
+    -webkit-text-stroke: 0.08em #111; paint-order: stroke fill;
+    text-shadow: 0 0.05em 0.12em rgba(0, 0, 0, 0.55);
   }
 
   .round {
-    width: min(13vw, 18vh); height: min(13vw, 18vh); border-radius: 50%; padding: 0;
+    width: min(11vw, 17vh); height: min(11vw, 17vh); border-radius: 50%; padding: 0;
     border: 0.5vh solid transparent; background: rgba(255, 255, 255, 0.85);
-    font-size: min(7.5vw, 10vh); line-height: 1; cursor: pointer;
+    font-size: min(6.4vw, 9.5vh); line-height: 1; cursor: pointer;
     box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.35);
     touch-action: manipulation;
   }
@@ -96,7 +125,7 @@
     position: absolute; top: 2vh; right: 2vw;
     display: flex; flex-direction: column; gap: 1.6vh;
   }
-  #modes .round { width: min(10vw, 13vh); height: min(10vw, 13vh); font-size: min(5.5vw, 7vh); }
+  #modes .round { width: min(9vw, 12vh); height: min(9vw, 12vh); font-size: min(5vw, 6.5vh); }
   #faces { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #loading {
     position: absolute; top: 50%; left: 50%; font-size: min(20vw, 26vh); line-height: 1;
@@ -142,8 +171,14 @@
   .p-snow { animation-name: drift; }
   .p-balloon { animation-name: rise; animation-timing-function: ease-in; }
   .p-confetti { animation-name: tumble; }
+  .p-burst { animation-name: burst; animation-timing-function: ease-out; font-size: 12vw !important; }
   .p-still { animation: none; }
 
+  @keyframes burst {
+    0% { transform: scale(0); opacity: 0; }
+    30% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
   @keyframes fall {
     from { transform: translateY(-15vh); }
     to { transform: translateY(115vh); }
@@ -163,8 +198,10 @@
 </style>
 </head>
 <body>
-  <video id="cam" autoplay muted playsinline></video>
-  <canvas id="faces" aria-hidden="true" hidden></canvas>
+  <div id="view">
+    <video id="cam" autoplay muted playsinline></video>
+    <canvas id="faces" aria-hidden="true" hidden></canvas>
+  </div>
   <div id="effects" aria-hidden="true"></div>
   <div id="toss" aria-hidden="true"></div>
   <div id="stage">
@@ -176,6 +213,7 @@
     <button class="round" data-mode="spell" aria-label="Spelling mode" aria-pressed="true">🔤</button>
     <button class="round" data-mode="parrot" aria-label="Parrot mode" aria-pressed="false">🦜</button>
     <button class="round" data-mode="face" aria-label="Face filter mode" aria-pressed="false">🎭</button>
+    <button class="round" data-mode="quiz" aria-label="Say what you see" aria-pressed="false">🎯</button>
   </div>
   <div id="filters" role="group" aria-label="Face filter" hidden>
     <button class="round" data-filter="glasses" aria-label="Sunglasses" aria-pressed="true">🕶️</button>
@@ -183,8 +221,10 @@
     <button class="round" data-filter="clown" aria-label="Clown" aria-pressed="false">🤡</button>
     <button class="round" data-filter="dragon" aria-label="Dragon fire" aria-pressed="false">🐲</button>
     <button class="round" data-filter="emoji" aria-label="Emoji head" aria-pressed="false">😀</button>
+    <button class="round" data-filter="munch" aria-label="Letter muncher" aria-pressed="false">😋</button>
   </div>
   <div id="loading" aria-hidden="true" hidden>⏳</div>
+  <div id="stars" aria-label="Stars" hidden>⭐ <span id="starCount">0</span></div>
   <div id="voices" role="group" aria-label="Voice" hidden>
     <button class="round" data-voice="normal" aria-label="Normal voice" aria-pressed="true">🙂</button>
     <button class="round" data-voice="chipmunk" aria-label="Chipmunk voice" aria-pressed="false">🐭</button>
@@ -194,6 +234,6 @@
   </div>
   <div id="status" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>

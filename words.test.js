@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue, WordStream } from './words.js';
+import { Challenge, CONFIG, cleanWords, describeWord, parseNames, pickWord, PICTURE_WORDS, WordQueue, WordStream } from './words.js';
 
 test('CONFIG carries the timings from the design', () => {
   assert.equal(CONFIG.letterMs, 600);
@@ -167,4 +167,47 @@ test('WordStream treats each result separately and can be reset', () => {
   assert.deepEqual(s.next(1, ['two'], true), ['two']);
   s.reset();
   assert.deepEqual(s.next(0, ['three'], true), ['three']);
+});
+
+test('describeWord knows the magic spell words', () => {
+  assert.equal(describeWord('flip').effect, 'flip');
+  assert.equal(describeWord('upside').effect, 'flip');
+  assert.equal(describeWord('spin').effect, 'spin');
+  assert.equal(describeWord('disco').effect, 'disco');
+  assert.equal(describeWord('night').effect, 'night');
+  assert.equal(describeWord('zoom').effect, 'zoom');
+  assert.equal(describeWord('fireworks').effect, 'fireworks');
+  assert.equal(describeWord('bubbles').effect, 'bubbles');
+  assert.equal(describeWord('hearts').effect, 'hearts');
+  assert.equal(pickWord(['can', 'we', 'do', 'a', 'flip']), 'flip');
+});
+
+test('every challenge picture has its own emoji', () => {
+  const emoji = PICTURE_WORDS.map((w) => describeWord(w).emoji);
+  assert.ok(emoji.every(Boolean));
+  assert.equal(new Set(emoji).size, PICTURE_WORDS.length);
+  assert.ok(PICTURE_WORDS.length >= 30);
+});
+
+test('Challenge accepts the word, its plural, or another word for the same picture', () => {
+  const c = new Challenge(['dog']);
+  assert.deepEqual(c.current, { word: 'dog', emoji: '🐶' });
+  assert.equal(c.matches(['a', 'dog']), true);
+  assert.equal(c.matches(['dogs']), true);
+  assert.equal(c.matches(['puppy']), true);
+  assert.equal(c.matches(['cat']), false);
+  assert.equal(c.matches([]), false);
+});
+
+test('Challenge goes through every picture before repeating, and never shows one twice running', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const c = new Challenge(['dog', 'cat', 'cow'], random);
+  const seen = [c.current.word];
+  for (let i = 0; i < 59; i++) {
+    c.next();
+    seen.push(c.current.word);
+  }
+  for (let i = 0; i < 60; i += 3) assert.equal(new Set(seen.slice(i, i + 3)).size, 3);
+  for (let i = 1; i < 60; i++) assert.notEqual(seen[i], seen[i - 1]);
 });
