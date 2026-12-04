@@ -1,0 +1,263 @@
+// Word Mirror: the browser side. Camera, listening, the spelling animation,
+// read-back and effects. Word rules and timings live in words.js.
+import { CONFIG, cleanWords, describeWord, parseNames, WordQueue } from './words.js';
+
+const $ = (id) => document.getElementById(id);
+const cam = $('cam');
+const wordEl = $('word');
+const emojiEl = $('emoji');
+const startBtn = $('start');
+const noticeEl = $('notice');
+const effectsEl = $('effects');
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const rand = (min, max) => min + Math.random() * (max - min);
+
+function showNotice(text) {
+  noticeEl.textContent = text;
+  noticeEl.hidden = false;
+}
+
+// ---- The queue and the show loop ----
+
+// Special names come from the address (?names=sam,alex) so they are not in the code.
+const names = [...CONFIG.names, ...parseNames(location.search)];
+
+const queue = new WordQueue(CONFIG.queueMax);
+let wake = null;
+
+function enqueue(transcript) {
+  for (const word of cleanWords(transcript, names)) queue.push(word);
+  wake?.();
+}
+
+async function showLoop() {
+  for (;;) {
+    const word = queue.next();
+    if (word === undefined) {
+      await new Promise((resolve) => { wake = resolve; });
+      wake = null;
+      continue;
+    }
+    await showWord(describeWord(word, names));
+  }
+}
+
+async function showWord(desc) {
+  const letters = Array.from(desc.text).map((ch) => {
+    const span = document.createElement('span');
+    span.className = 'letter';
+    span.textContent = ch;
+    return span;
+  });
+  emojiEl.textContent = '';
+  emojiEl.classList.remove('in');
+  wordEl.style.setProperty('--n', letters.length);
+  wordEl.style.setProperty('--scale', { big: 1.4, tiny: 0.5 }[desc.size] ?? 1);
+  wordEl.style.setProperty('--fill', desc.color ?? '#fff');
+  wordEl.style.setProperty('--stroke', desc.color === '#212121' ? '#fff' : '#111');
+  // All letters take their place at once, hidden, so the word does not slide
+  // sideways as each one lands.
+  wordEl.replaceChildren(...letters);
+
+  for (const span of letters) {
+    span.classList.add('in');
+    await sleep(CONFIG.letterMs);
+  }
+  for (const span of letters) {
+    span.classList.add('lit');
+    await sleep(CONFIG.highlightMs);
+    span.classList.remove('lit');
+  }
+  if (desc.emoji) {
+    emojiEl.textContent = desc.emoji;
+    emojiEl.classList.add('in');
+  }
+  if (desc.effect) playEffect(desc.effect);
+  await sayWord(desc.text);
+  await sleep(CONFIG.holdMs);
+}
+
+// ---- Read-back ----
+
+function sayWord(text) {
+  if (!('speechSynthesis' in window)) return Promise.resolve();
+  return new Promise((resolve) => {
+    stopListening(); // so the page does not hear itself
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = CONFIG.lang;
+    utterance.rate = 0.8;
+    const silly = Math.random() < CONFIG.sillyChance;
+    utterance.pitch = silly ? (Math.random() < 0.5 ? 2 : 0.3) : 1.1;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      startListening();
+      resolve();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    const timer = setTimeout(() => {
+      speechSynthesis.cancel();
+      finish();
+    }, 4000);
+    speechSynthesis.speak(utterance);
+  });
+}
+
+// ---- Listening ----
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const RETRY_MIN_MS = 250;
+const RETRY_MAX_MS = 5000;
+let rec = null;
+let wantListening = false;
+let running = false;
+let starting = false;
+let errorCount = 0;
+let refused = false;
+let errored = false;
+let retryMs = RETRY_MIN_MS;
+
+function setUpListening() {
+  rec = new Recognition();
+  rec.continuous = true;
+  rec.interimResults = false;
+  rec.lang = CONFIG.lang;
+  rec.onstart = () => {
+    running = true;
+    starting = false;
+  };
+  rec.onresult = (event) => {
+    retryMs = RETRY_MIN_MS;
+    errorCount = 0;
+    noticeEl.hidden = true;
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) enqueue(event.results[i][0].transcript);
+    }
+  };
+  rec.onerror = (event) => {
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      refused = true;
+      showNotice('Allow the microphone for this page, then reload.');
+    } else if (event.error !== 'no-speech' && wantListening) {
+      // Includes 'aborted', which is what a second open tab causes.
+      errored = true;
+    }
+  };
+  rec.onend = () => {
+    running = false;
+    starting = false;
+    if (refused) return;
+    if (errored && ++errorCount >= 3) {
+      showNotice('The page cannot hear. Check the microphone and the internet, and close other tabs of this page.');
+    }
+    if (!wantListening) {
+      errored = false;
+      return;
+    }
+    // Chrome ends recognition after a silence: start again straight away.
+    // After a real error, wait, and wait longer each time it repeats.
+    let delay = 0;
+    if (errored) {
+      delay = retryMs;
+      retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
+      errored = false;
+    }
+    setTimeout(tryStart, delay);
+  };
+}
+
+function tryStart() {
+  if (!rec || !wantListening || refused || running || starting) return;
+  starting = true;
+  try {
+    rec.start();
+  } catch {
+    starting = false;
+  }
+}
+
+function startListening() {
+  wantListening = true;
+  tryStart();
+}
+
+function stopListening() {
+  wantListening = false;
+  if (!rec) return;
+  // stop() still delivers a word he was halfway through; abort() would lose it.
+  if (running) rec.stop();
+  else if (starting) rec.abort();
+}
+
+// ---- Camera ----
+
+async function startCamera() {
+  try {
+    cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+  } catch {
+    // No camera or it was refused: the words still work on the plain background.
+  }
+}
+
+// ---- Effects ----
+
+const EFFECTS = {
+  rain: { emoji: ['💧'], minMs: 900, maxMs: 1400, drift: 0 },
+  snow: { emoji: ['❄️'], minMs: 2800, maxMs: 3600, drift: 12 },
+  balloon: { emoji: ['🎈'], minMs: 2500, maxMs: 3500, drift: 6 },
+  confetti: { emoji: ['🎉', '🎊', '⭐'], minMs: 1800, maxMs: 3000, drift: 10 },
+};
+
+function playEffect(effect) {
+  const spec = EFFECTS[effect];
+  if (!spec) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const batch = [];
+  for (let i = 0; i < (still ? 8 : 40); i++) {
+    const p = document.createElement('span');
+    p.textContent = spec.emoji[i % spec.emoji.length];
+    p.style.left = `${rand(0, 94)}vw`;
+    p.style.fontSize = `${rand(3, 7)}vw`;
+    if (still) {
+      p.className = 'p p-still';
+      p.style.top = `${rand(5, 60)}vh`;
+    } else {
+      p.className = `p p-${effect}`;
+      const duration = rand(spec.minMs, spec.maxMs);
+      p.style.animationDuration = `${duration}ms`;
+      p.style.animationDelay = `${rand(0, CONFIG.effectMs - duration)}ms`;
+      p.style.setProperty('--dx', `${rand(-spec.drift, spec.drift)}vw`);
+      p.style.setProperty('--rot', `${rand(-720, 720)}deg`);
+    }
+    batch.push(p);
+  }
+  effectsEl.append(...batch);
+  setTimeout(() => batch.forEach((p) => p.remove()), CONFIG.effectMs);
+}
+
+// ---- Start ----
+
+// For checking the page without a microphone: ?say=dog,rain,hippopotamus
+const testWords = new URLSearchParams(location.search).get('say');
+
+if (!Recognition) {
+  showNotice('Open this page in Chrome on a computer, or in Safari on an iPad or iPhone.');
+  if (!testWords) startBtn.hidden = true;
+}
+
+startBtn.addEventListener('click', () => {
+  startBtn.hidden = true;
+  // iPad and iPhone only allow speech that begins with a tap, so start a silent one now.
+  if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  startCamera();
+  if (Recognition) {
+    setUpListening();
+    startListening();
+  }
+  showLoop();
+  if (testWords) enqueue(testWords.replaceAll(',', ' '));
+});

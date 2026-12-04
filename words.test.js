@@ -1,0 +1,122 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFIG, cleanWords, describeWord, parseNames, WordQueue } from './words.js';
+
+test('CONFIG carries the timings from the design', () => {
+  assert.equal(CONFIG.letterMs, 600);
+  assert.equal(CONFIG.highlightMs, 400);
+  assert.equal(CONFIG.holdMs, 2000);
+  assert.equal(CONFIG.queueMax, 5);
+  assert.equal(CONFIG.sillyChance, 0.2);
+  assert.equal(CONFIG.effectMs, 4000);
+  assert.equal(CONFIG.lang, 'en-US');
+  assert.deepEqual(CONFIG.names, []);
+});
+
+test('cleanWords lowercases, strips punctuation, splits', () => {
+  assert.deepEqual(cleanWords('The dog, RAN!'), ['the', 'dog', 'ran']);
+  assert.deepEqual(cleanWords('  '), []);
+  assert.deepEqual(cleanWords('ice-cream'), ['ice', 'cream']);
+});
+
+test('cleanWords keeps apostrophes inside words', () => {
+  assert.deepEqual(cleanWords("don’t touch daddy's hat"), ["don't", 'touch', "daddy's", 'hat']);
+  assert.deepEqual(cleanWords("'hello' dogs'"), ['hello', 'dogs']);
+});
+
+test('cleanWords drops masked and blocklisted words', () => {
+  assert.deepEqual(cleanWords('oh s*** poop'), ['oh', 'poop']);
+  assert.deepEqual(cleanWords('damn dog'), ['dog']);
+});
+
+test('cleanWords spells 0-10 and drops other numbers', () => {
+  assert.deepEqual(cleanWords('3 dogs and 10 cats 42'), ['three', 'dogs', 'and', 'ten', 'cats']);
+});
+
+test('cleanWords maps a near spelling of a name to the name', () => {
+  assert.deepEqual(cleanWords('Olivr is here', ['oliver']), ['oliver', 'is', 'here']);
+  assert.deepEqual(cleanWords('mix', ['max']), ['mix']); // short names match exactly only
+});
+
+test('describeWord gives a plain word its emoji', () => {
+  assert.deepEqual(describeWord('dog'), { text: 'dog', emoji: '🐶', color: null, effect: null, size: 'normal' });
+  assert.equal(describeWord('dogs').emoji, '🐶');
+  assert.equal(describeWord('strawberries').emoji, '🍓');
+  assert.equal(describeWord('buses').emoji, '🚌');
+  assert.equal(describeWord('zxqv').emoji, null);
+});
+
+test('describeWord marks colour words', () => {
+  assert.equal(describeWord('red').color, '#e53935');
+  assert.equal(describeWord('dog').color, null);
+});
+
+test('describeWord treats words that are JavaScript built-in names as plain words', () => {
+  assert.deepEqual(describeWord('constructor'), { text: 'constructor', emoji: null, color: null, effect: null, size: 'normal' });
+});
+
+test('describeWord marks magic words', () => {
+  assert.equal(describeWord('rain').effect, 'rain');
+  assert.equal(describeWord('snow').effect, 'snow');
+  assert.equal(describeWord('balloon').effect, 'balloon');
+  assert.equal(describeWord('big').size, 'big');
+  assert.equal(describeWord('tiny').size, 'tiny');
+});
+
+test('describeWord capitalises a special name and gives it confetti', () => {
+  const n = describeWord('oliver', ['oliver']);
+  assert.equal(n.text, 'Oliver');
+  assert.equal(n.effect, 'confetti');
+});
+
+test('WordQueue drops the oldest when full', () => {
+  const q = new WordQueue(2);
+  q.push('a'); q.push('b'); q.push('c');
+  assert.equal(q.length, 2);
+  assert.equal(q.next(), 'b');
+  assert.equal(q.next(), 'c');
+  assert.equal(q.next(), undefined);
+});
+
+test('cleanWords drops inflected and compound swear words', () => {
+  assert.deepEqual(cleanWords("fuckin' shits assholes shithead dumbass bitchy boobs dog"), ['dog']);
+  assert.deepEqual(cleanWords('damned crappy pissing classes hello'), ['classes', 'hello']);
+});
+
+test('cleanWords drops formatted numbers whole', () => {
+  assert.deepEqual(cleanWords('1,000 2:30 3.5 1/2 007 ½ 3rd cat'), ['cat']);
+  assert.deepEqual(cleanWords('I have 3, and 10.'), ['i', 'have', 'three', 'and', 'ten']);
+});
+
+test('describeWord does not treat ordinary words as plurals of short words', () => {
+  assert.equal(describeWord('his').emoji, null);
+  assert.equal(describeWord('cares').emoji, null);
+  assert.equal(describeWord('stares').emoji, null);
+  assert.equal(describeWord('foxes').emoji, '🦊');
+});
+
+test('describeWord looks past a possessive', () => {
+  assert.equal(describeWord("daddy's").emoji, '👨');
+  const n = describeWord("oliver's", ['oliver']);
+  assert.equal(n.text, "Oliver's");
+  assert.equal(n.effect, 'confetti');
+});
+
+test('describeWord writes the word I with a capital', () => {
+  assert.equal(describeWord('i').text, 'I');
+  assert.equal(describeWord("i'm").text, "I'm");
+  assert.equal(describeWord("i'll").text, "I'll");
+  assert.equal(describeWord('in').text, 'in');
+});
+
+test('parseNames reads special names from the address', () => {
+  assert.deepEqual(parseNames('?names=Oliver,%20Max'), ['oliver', 'max']);
+  assert.deepEqual(parseNames('?say=dog'), []);
+  assert.deepEqual(parseNames(''), []);
+  assert.deepEqual(parseNames('?names=,<b>x</b>,3,Zo%C3%AB'), ['bxb', 'zoë']);
+});
+
+test('cleanWords and describeWord use no names unless given some', () => {
+  assert.deepEqual(cleanWords('olivr'), ['olivr']);
+  assert.equal(describeWord('oliver').effect, null);
+});
