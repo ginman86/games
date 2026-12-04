@@ -1,7 +1,7 @@
 // Word Mirror: the browser side. Camera, listening, the spelling animation,
 // read-back and effects. Word rules and timings live in words.js.
-import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue } from './words.js';
-import { Parrot } from './parrot.js';
+import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue, WordStream } from './words.js?v=6';
+import { Parrot } from './parrot.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const cam = $('cam');
@@ -14,6 +14,7 @@ const statusEl = $('status');
 const stageEl = $('stage');
 const modeBtn = $('mode');
 const voicesEl = $('voices');
+const tossEl = $('toss');
 
 // 'spell' spells words on screen; 'parrot' plays his own voice back.
 let mode = 'spell';
@@ -188,11 +189,12 @@ let retryMs = RETRY_MIN_MS;
 function setUpListening() {
   rec = new Recognition();
   rec.continuous = true;
-  rec.interimResults = false;
+  rec.interimResults = true; // parrot mode throws words up as he speaks
   rec.lang = CONFIG.lang;
   rec.onstart = () => {
     running = true;
     starting = false;
+    stream.reset();
     refreshStatus();
   };
   rec.onspeechstart = () => {
@@ -206,8 +208,14 @@ function setUpListening() {
     errorCount = 0;
     noticeEl.hidden = true;
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (!event.results[i].isFinal) continue;
-      if (enqueue(event.results[i][0].transcript)) refreshStatus();
+      const result = event.results[i];
+      if (mode === 'parrot') {
+        const words = cleanWords(result[0].transcript, names);
+        stream.next(i, words, result.isFinal).forEach(tossWord);
+        continue;
+      }
+      if (!result.isFinal) continue;
+      if (enqueue(result[0].transcript)) refreshStatus();
       else flashThinking();
     }
   };
@@ -225,7 +233,8 @@ function setUpListening() {
     starting = false;
     refreshStatus();
     if (refused) return;
-    if (errored && ++errorCount >= 3) {
+    // In parrot mode the words are a bonus, so trouble hearing them is not announced.
+    if (errored && ++errorCount >= 3 && mode === 'spell') {
       showNotice('The page cannot hear. Check the microphone and the internet, and close other tabs of this page.');
     }
     if (!wantListening) {
@@ -255,17 +264,18 @@ function tryStart() {
 }
 
 function startListening() {
-  if (mode !== 'spell') return;
+  if (mode === 'parrot' && parrotState === 'playing') return;
   wantListening = true;
   tryStart();
 }
 
-function stopListening() {
+// drop = true throws away anything half-heard, instead of waiting for it.
+function stopListening(drop = false) {
   wantListening = false;
   if (!rec) return;
-  // stop() still delivers a word he was halfway through; abort() would lose it.
-  if (running) rec.stop();
-  else if (starting) rec.abort();
+  // stop() still delivers a word he was halfway through; abort() loses it.
+  if (running && !drop) rec.stop();
+  else if (running || starting) rec.abort();
 }
 
 // ---- Camera ----
@@ -317,9 +327,58 @@ function playEffect(effect) {
 // ---- Parrot mode ----
 
 const parrot = new Parrot((state) => {
+  const wasPlaying = parrotState === 'playing';
   parrotState = state;
   refreshStatus();
+  if (mode !== 'parrot') return;
+  // While his voice plays back, the word listener is off so it does not
+  // write down the playback as if he had said it again.
+  if (state === 'playing') stopListening(true);
+  else if (wasPlaying) startListening();
 });
+
+// ---- Words thrown on screen in parrot mode ----
+
+const stream = new WordStream();
+const TOSS_COLORS = ['#ffffff', '#ffe14d', '#ff8a65', '#4dd0e1', '#aed581', '#f48fb1', '#ce93d8'];
+const TOSS_MAX = 14;
+
+function tossWord(word) {
+  const desc = describeWord(word, names);
+  const el = document.createElement('span');
+  el.className = 'toss';
+  el.textContent = desc.emoji ? `${desc.text} ${desc.emoji}` : desc.text;
+  el.style.color = desc.color ?? TOSS_COLORS[Math.floor(Math.random() * TOSS_COLORS.length)];
+  if (desc.color === '#212121') el.style.setProperty('--stroke', '#fff');
+  const special = desc.emoji || desc.effect || desc.color;
+  const size = rand(5, 8) * (special ? 1.4 : 1) * ({ big: 1.6, tiny: 0.5 }[desc.size] ?? 1);
+  el.style.fontSize = `min(${size}vw, ${90 / Array.from(el.textContent).length * 1.6}vw)`;
+  tossEl.append(el);
+  while (tossEl.children.length > TOSS_MAX) tossEl.firstChild.remove();
+  if (desc.effect) playEffect(desc.effect);
+
+  // Thrown up from the bottom middle, hangs for a moment, then drops away.
+  const x = rand(-34, 34); // vw from the centre
+  const y = rand(-80, -38); // vh up from the bottom
+  const tilt = rand(-18, 18);
+  const at = (dx, dy, scale, turn) => `translate(-50%, 0) translate(${dx}vw, ${dy}vh) scale(${scale}) rotate(${turn}deg)`;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frames = still
+    ? [
+        { transform: at(x, y, 1, 0), opacity: 0 },
+        { transform: at(x, y, 1, 0), opacity: 1, offset: 0.1 },
+        { transform: at(x, y, 1, 0), opacity: 1, offset: 0.85 },
+        { transform: at(x, y, 1, 0), opacity: 0 },
+      ]
+    : [
+        { transform: at(0, 0, 0.2, tilt * -3), opacity: 0, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' },
+        { transform: at(x, y - 4, 1.15, tilt), opacity: 1, offset: 0.14 },
+        { transform: at(x, y, 1, tilt), opacity: 1, offset: 0.22 },
+        { transform: at(x, y + 1.5, 1, tilt * 0.6), opacity: 1, offset: 0.78, easing: 'ease-in' },
+        { transform: at(x * 1.1, 30, 0.9, tilt * 4), opacity: 0 },
+      ];
+  el.animate(frames, { duration: 3800, fill: 'both' }).onfinish = () => el.remove();
+}
 let switching = false;
 
 async function setMode(next) {
@@ -327,7 +386,6 @@ async function setMode(next) {
   switching = true;
   if (next === 'parrot') {
     mode = 'parrot';
-    stopListening();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     while (queue.next() !== undefined); // forget words still waiting
     skipHold?.();
@@ -348,6 +406,7 @@ async function setMode(next) {
   } else {
     parrot.stop();
     mode = 'spell';
+    tossEl.replaceChildren();
     stageEl.hidden = false;
     voicesEl.hidden = true;
     modeBtn.textContent = '🦜';
@@ -393,6 +452,7 @@ startBtn.addEventListener('click', () => {
   showLoop();
   if (testWords) {
     window.__parrot = parrot; // lets a test feed it sound without a microphone
+    window.__toss = tossWord;
     const each = testWords.split(',');
     // Each comma-separated piece is one burst; spaced out so the short queue is not overrun.
     each.forEach((burst, i) => setTimeout(() => enqueue(burst), i * 100));

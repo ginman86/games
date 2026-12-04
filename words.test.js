@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue } from './words.js';
+import { CONFIG, cleanWords, describeWord, parseNames, pickWord, WordQueue, WordStream } from './words.js';
 
 test('CONFIG carries the timings from the design', () => {
   assert.equal(CONFIG.letterMs, 600);
@@ -145,4 +145,26 @@ test('pickWord puts a special name first', () => {
 
 test('pickWord treats yes, no and hi as filler even though they have pictures', () => {
   assert.equal(pickWord(['no', 'hi', 'yes']), null);
+});
+
+test('WordStream hands out each word once as live results grow', () => {
+  const s = new WordStream();
+  assert.deepEqual(s.next(0, ['the'], false), []); // last word may still change
+  assert.deepEqual(s.next(0, ['the', 'dog'], false), ['the']);
+  assert.deepEqual(s.next(0, ['the', 'dog', 'ran'], true), ['dog', 'ran']);
+  assert.deepEqual(s.next(0, ['the', 'dog', 'ran'], true), []);
+});
+
+test('WordStream does not repeat words when a result is revised shorter', () => {
+  const s = new WordStream();
+  assert.deepEqual(s.next(0, ['a', 'big', 'cat'], false), ['a', 'big']);
+  assert.deepEqual(s.next(0, ['a', 'pig'], true), []);
+});
+
+test('WordStream treats each result separately and can be reset', () => {
+  const s = new WordStream();
+  assert.deepEqual(s.next(0, ['one'], true), ['one']);
+  assert.deepEqual(s.next(1, ['two'], true), ['two']);
+  s.reset();
+  assert.deepEqual(s.next(0, ['three'], true), ['three']);
 });

@@ -73,6 +73,15 @@
     font: 500 18px/1.4 system-ui, sans-serif; text-align: center;
   }
 
+  #toss { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .toss {
+    --stroke: #111;
+    position: absolute; left: 50%; bottom: 0; white-space: nowrap; line-height: 1.1;
+    -webkit-text-stroke: 0.09em var(--stroke); paint-order: stroke fill;
+    text-shadow: 0 0.05em 0.12em rgba(0, 0, 0, 0.55);
+    will-change: transform, opacity;
+  }
+
   .round {
     width: min(13vw, 18vh); height: min(13vw, 18vh); border-radius: 50%; padding: 0;
     border: 0.5vh solid transparent; background: rgba(255, 255, 255, 0.85);
@@ -142,6 +151,7 @@
 <body>
   <video id="cam" autoplay muted playsinline></video>
   <div id="effects" aria-hidden="true"></div>
+  <div id="toss" aria-hidden="true"></div>
   <div id="stage">
     <div id="emoji" aria-hidden="true"></div>
     <div id="word" aria-live="off"></div>
@@ -157,6 +167,6 @@
   </div>
   <div id="status" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

@@ -232,3 +232,21 @@ export class WordQueue {
     return this.#items.length;
   }
 }
+
+// Hands out each word once while the recogniser's live guesses grow and change.
+// The last word of an unfinished guess is held back, because it often changes.
+export class WordStream {
+  #given = new Map(); // result number -> how many of its words have been handed out
+
+  reset() {
+    this.#given.clear();
+  }
+
+  next(resultIndex, words, isFinal) {
+    const given = this.#given.get(resultIndex) ?? 0;
+    const upTo = isFinal ? words.length : words.length - 1;
+    if (upTo <= given) return [];
+    this.#given.set(resultIndex, upTo);
+    return words.slice(given, upTo);
+  }
+}
