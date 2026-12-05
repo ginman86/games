@@ -12,4 +12,6 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 Tests: `node --test`. Code used by more than one game is in `shared/`.
 
+The two maths games play quiet background music from `shared/music/`. The 🎵 button at the top left turns it off, and the choice is remembered.
+
 When changing a game's scripts, raise the `?v=` number wherever it appears in that game's folder so browsers do not mix old and new files.

@@ -1,8 +1,9 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=4';
-import * as sound from './sound.js?v=4';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=5';
+import * as sound from './sound.js?v=5';
+import { setUpMusic } from '../shared/music.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');
@@ -367,4 +368,5 @@ if (new URLSearchParams(location.search).has('debug')) {
   window.__mf = { get problem() { return problem; }, get phase() { return phase; }, get feeding() { return feeding; } };
 }
 
+setUpMusic($('music'), ['../shared/music/town.mp3', '../shared/music/wander.mp3']);
 newRound();

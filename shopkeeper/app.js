@@ -1,9 +1,10 @@
 // The browser side of Shopkeeper: the shelf, the receipt, the coins and the
 // voice. The rules live in shop.js.
 
-import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=1';
+import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=2';
 import { Progress } from '../shared/progress.js?v=1';
-import * as sound from './sound.js?v=1';
+import * as sound from './sound.js?v=2';
+import { setUpMusic } from '../shared/music.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 
@@ -398,4 +399,5 @@ if (new URLSearchParams(location.search).has('debug')) {
   };
 }
 
+setUpMusic($('music'), ['../shared/music/wander.mp3', '../shared/music/town.mp3']);
 newRound();
