@@ -1,21 +1,11 @@
 // Small sound effects made on the spot, so there are no sound files to load.
+// Shared by the games.
 
-let ctx = null;
-
-// Must be called from a tap; browsers keep sound off until then.
-export function unlock() {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
-  ctx ??= new AudioContext();
-  if (ctx.state !== 'running') ctx.resume();
-}
-
-export function state() {
-  return ctx?.state ?? 'not started';
-}
+import { audio } from './audio.js?v=1';
 
 function tone(from, to, startS, lengthS, type = 'sine', volume = 0.16) {
-  if (!ctx) return;
+  const ctx = audio();
+  if (!ctx || ctx.state === 'closed') return;
   const start = ctx.currentTime + startS;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -32,6 +22,10 @@ function tone(from, to, startS, lengthS, type = 'sine', volume = 0.16) {
 
 export function tap() {
   tone(500, 760, 0, 0.07, 'sine', 0.1);
+}
+
+export function pop() {
+  tone(350, 950, 0, 0.09, 'sine', 0.12);
 }
 
 export function chomp() {
@@ -61,11 +55,7 @@ export function fanfare() {
   [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f, i * 0.09, i === 3 ? 0.4 : 0.12, 'triangle'));
 }
 
-export function pop() {
-  tone(350, 950, 0, 0.09, 'sine', 0.12);
-}
-
-// A coin landing: higher for smaller coins would be fussy, so one clink.
+// A coin landing.
 export function clink() {
   tone(2400, 2300, 0, 0.12, 'triangle', 0.1);
   tone(3600, 3500, 0.02, 0.18, 'sine', 0.06);

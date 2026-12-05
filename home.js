@@ -3,6 +3,7 @@
 
 import { Profiles, deviceStorage } from './shared/profiles.js?v=1';
 import { avatar } from './shared/avatar.js?v=1';
+import './shared/nozoom.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Profiles(deviceStorage());

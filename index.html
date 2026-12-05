@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Games</title>
@@ -19,7 +19,8 @@
     gap: 3.5vmin; padding: 4vmin; min-height: 100vh; min-height: 100dvh;
     user-select: none; -webkit-user-select: none;
   }
-  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  * { touch-action: pan-y; }
+  button { font: inherit; color: inherit; cursor: pointer; }
   h1 { margin: 0; font-size: min(6vw, 7vh); text-align: center; }
 
   /* Players */
@@ -56,7 +57,6 @@
     text-decoration: none; color: #1b2a4a; text-align: center;
     font-size: min(2.5vw, 4vh); line-height: 1.1;
     box-shadow: 0 1.2vh 0 rgba(0, 0, 0, 0.3), 0 3vh 5vh rgba(0, 0, 0, 0.35);
-    touch-action: manipulation;
   }
   .game:active { transform: translateY(0.8vh); }
   .game:focus-visible { outline: 6px solid #fff; outline-offset: 6px; }
@@ -154,6 +154,6 @@
       <p id="note">Pictures and names stay on this device. Nothing is sent anywhere.</p>
     </form>
   </dialog>
-  <script type="module" src="home.js?v=2"></script>
+  <script type="module" src="home.js?v=3"></script>
 </body>
 </html>

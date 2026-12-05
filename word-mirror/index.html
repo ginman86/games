@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Word Mirror</title>
 <link rel="icon" href="data:,">
 <style>
-  * { box-sizing: border-box; }
+  /* No pinching or double-tap zooming. */
+  * { box-sizing: border-box; touch-action: none; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; overflow: hidden; }
   body {
@@ -96,7 +97,7 @@
     -webkit-text-stroke: 0.09em var(--stroke); paint-order: stroke fill;
     text-shadow: 0 0.05em 0.12em rgba(0, 0, 0, 0.55);
     will-change: transform, opacity;
-    pointer-events: auto; cursor: pointer; touch-action: manipulation;
+    pointer-events: auto; cursor: pointer;
   }
   .bit { position: absolute; font-size: 6vw; line-height: 1; pointer-events: none; }
 
@@ -116,7 +117,6 @@
     border: 0.5vh solid transparent; background: rgba(255, 255, 255, 0.85);
     font-size: min(6.4vw, 9.5vh); line-height: 1; cursor: pointer;
     box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.35);
-    touch-action: manipulation;
   }
   .round:active { transform: scale(0.94); }
   .round:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
@@ -234,6 +234,6 @@
   </div>
   <div id="status" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

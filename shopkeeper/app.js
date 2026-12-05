@@ -1,12 +1,14 @@
 // The browser side of Shopkeeper: the shelf, the receipt, the coins and the
 // voice. The rules live in shop.js.
 
-import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=5';
+import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=6';
 import { Progress } from '../shared/progress.js?v=1';
-import * as sound from './sound.js?v=5';
+import * as sound from '../shared/sound.js?v=1';
+import { wake, audioState } from '../shared/audio.js?v=1';
+import '../shared/nozoom.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
-import { setUpMusic } from '../shared/music.js?v=2';
+import { setUpMusic } from '../shared/music.js?v=3';
 import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -366,22 +368,17 @@ $('pad').addEventListener('click', (e) => {
 });
 $('easier').addEventListener('click', () => stepLevel(-1));
 $('harder').addEventListener('click', () => stepLevel(1));
-document.addEventListener('pointerdown', sound.unlock, true);
 document.addEventListener('keydown', (e) => {
   const key = e.key >= '0' && e.key <= '9' ? e.key : { Backspace: 'back', Enter: 'ok' }[e.key];
   if (!key) return;
   e.preventDefault(); // or Enter would also press whichever button was tapped last
   press(key);
 });
-// Stops the iPad pinching, scrolling or selecting during a drag.
-document.addEventListener('gesturestart', (e) => e.preventDefault());
+// Stops the iPad scrolling the page during a drag.
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
 const music = setUpMusic($('music'), ['../shared/music/wander.mp3', '../shared/music/town.mp3']);
-onSpeech(() => {
-  sound.unlock();
-  music.wake();
-});
+onSpeech(wake);
 
 if (new URLSearchParams(location.search).has('debug')) {
   // A small readout for tracking down sound problems: add ?debug to the address.
@@ -389,7 +386,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   box.style.cssText = 'position:fixed;left:1vw;bottom:1vh;z-index:9;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:500 13px system-ui';
   document.body.append(box);
   setInterval(() => {
-    box.textContent = `music: ${music.state()} | effects: ${sound.state()} | voice: ${voiceState()}`;
+    box.textContent = `sound: ${audioState()} | music: ${music.state()} | voice: ${voiceState()}`;
   }, 400);
 
   window.__shop = {

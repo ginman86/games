@@ -4,6 +4,7 @@ import {
   Challenge, CONFIG, cleanWords, describeWord, parseNames, pickWord, PICTURE_WORDS, WordQueue, WordStream,
 } from './words.js?v=8';
 import * as sound from './sound.js?v=8';
+import '../shared/nozoom.js?v=1';
 import { Parrot } from './parrot.js?v=8';
 import { FaceFilters } from './faces.js?v=8';
 
