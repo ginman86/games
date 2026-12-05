@@ -1,9 +1,11 @@
 // The browser side of Shopkeeper: the shelf, the receipt, the coins and the
 // voice. The rules live in shop.js.
 
-import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=3';
+import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=4';
 import { Progress } from '../shared/progress.js?v=1';
-import * as sound from './sound.js?v=3';
+import * as sound from './sound.js?v=4';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=1';
+import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=2';
 import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=1';
 
@@ -12,24 +14,15 @@ const $ = (id) => document.getElementById(id);
 const STORE = 'shopkeeper';
 const NEXT_CUSTOMER_MS = 3200;
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(STORE)) ?? {};
-  } catch {
-    return {};
-  }
-}
+// Progress is kept for whoever was picked on the home page (or for a guest).
+const profiles = new Profiles(deviceStorage());
+const player = profiles.current();
+const saved = profiles.progress(STORE);
+const progress = new Progress(MAX_LEVEL, saved.level ?? startLevel(player?.age, MAX_LEVEL), saved.stars);
 
 function save() {
-  try {
-    localStorage.setItem(STORE, JSON.stringify({ level: progress.level, stars: progress.stars }));
-  } catch {
-    // Private browsing: the stars just do not survive a reload.
-  }
+  profiles.saveProgress(STORE, { level: progress.level, stars: progress.stars });
 }
-
-const saved = load();
-const progress = new Progress(MAX_LEVEL, saved.level, saved.stars);
 
 // 'pick' (filling the basket), 'total' and 'change' (typing an answer),
 // 'pay' (dragging coins), 'done'
@@ -405,4 +398,5 @@ if (new URLSearchParams(location.search).has('debug')) {
   };
 }
 
+if (player) $('who').append(avatar(player), player.name);
 newRound();

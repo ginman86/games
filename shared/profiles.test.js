@@ -1,0 +1,141 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Profiles, startLevel, memoryStorage } from './profiles.js';
+
+const make = () => new Profiles(memoryStorage());
+
+test('there are no players to begin with, and nobody is playing', () => {
+  const p = make();
+  assert.deepEqual(p.list(), []);
+  assert.equal(p.current(), null);
+});
+
+test('a new player is saved, tidied up, and becomes the one playing', () => {
+  const p = make();
+  const sam = p.add({ name: '  Sam  ', age: '7', photo: 'data:image/jpeg;base64,xx' });
+  assert.equal(sam.name, 'Sam');
+  assert.equal(sam.age, 7);
+  assert.equal(sam.photo, 'data:image/jpeg;base64,xx');
+  assert.equal(p.current().id, sam.id);
+  assert.equal(p.list().length, 1);
+});
+
+test('a player needs a name; a silly age is left blank; a long name is cut', () => {
+  const p = make();
+  assert.throws(() => p.add({ name: '   ' }), /name/);
+  assert.equal(p.add({ name: 'Al', age: 'banana' }).age, null);
+  assert.equal(p.add({ name: 'Al', age: 250 }).age, null);
+  assert.equal(p.add({ name: 'x'.repeat(50) }).name.length, 20);
+});
+
+test('players survive a reload', () => {
+  const storage = memoryStorage();
+  const sam = new Profiles(storage).add({ name: 'Sam', age: 7 });
+  const again = new Profiles(storage);
+  assert.equal(again.list()[0].name, 'Sam');
+  assert.equal(again.current().id, sam.id);
+});
+
+test('damaged saved data is treated as no players, not a crash', () => {
+  const storage = memoryStorage();
+  storage.setItem('games-profiles', '{not json');
+  assert.deepEqual(new Profiles(storage).list(), []);
+  storage.setItem('games-profiles', '{"profiles":"nope"}');
+  assert.deepEqual(new Profiles(storage).list(), []);
+});
+
+test('choosing a player switches who is playing; choosing nobody plays as a guest', () => {
+  const p = make();
+  const sam = p.add({ name: 'Sam' });
+  const alex = p.add({ name: 'Alex' });
+  assert.equal(p.current().id, alex.id);
+  p.select(sam.id);
+  assert.equal(p.current().id, sam.id);
+  p.select(null);
+  assert.equal(p.current(), null);
+  p.select('no-such-id');
+  assert.equal(p.current(), null);
+});
+
+test('each player has their own progress in each game', () => {
+  const p = make();
+  const sam = p.add({ name: 'Sam' });
+  p.saveProgress('monster-feeder', { level: 3, stars: 12 });
+  p.saveProgress('shopkeeper', { level: 2, stars: 5 });
+  const alex = p.add({ name: 'Alex' });
+  assert.deepEqual(p.progress('monster-feeder'), {});
+  p.saveProgress('monster-feeder', { level: 1, stars: 2 });
+  p.select(sam.id);
+  assert.deepEqual(p.progress('monster-feeder'), { level: 3, stars: 12 });
+  assert.equal(p.totalStars(sam.id), 17);
+  assert.equal(p.totalStars(alex.id), 2);
+});
+
+test('a guest keeps progress in the old place, apart from every player', () => {
+  const storage = memoryStorage();
+  storage.setItem('monster-feeder', '{"level":4,"stars":9}');
+  const p = new Profiles(storage);
+  assert.deepEqual(p.progress('monster-feeder'), { level: 4, stars: 9 });
+  p.saveProgress('monster-feeder', { level: 4, stars: 10 });
+  assert.equal(JSON.parse(storage.getItem('monster-feeder')).stars, 10);
+});
+
+test('the first player takes over the stars earned before there were players', () => {
+  const storage = memoryStorage();
+  storage.setItem('monster-feeder', '{"level":4,"stars":9}');
+  const p = new Profiles(storage);
+  p.add({ name: 'Sam' });
+  assert.deepEqual(p.progress('monster-feeder'), { level: 4, stars: 9 });
+  p.add({ name: 'Alex' });
+  assert.deepEqual(p.progress('monster-feeder'), {}, 'the second player starts fresh');
+});
+
+test('a player can be changed, reset and removed', () => {
+  const p = make();
+  const sam = p.add({ name: 'Sam', age: 6 });
+  p.saveProgress('shopkeeper', { level: 2, stars: 5 });
+  p.update(sam.id, { name: 'Sammy', age: 7 });
+  assert.equal(p.current().name, 'Sammy');
+  assert.equal(p.current().age, 7);
+  assert.deepEqual(p.progress('shopkeeper'), { level: 2, stars: 5 }, 'editing keeps progress');
+  p.resetProgress(sam.id);
+  assert.deepEqual(p.progress('shopkeeper'), {});
+  assert.equal(p.totalStars(sam.id), 0);
+  p.remove(sam.id);
+  assert.deepEqual(p.list(), []);
+  assert.equal(p.current(), null);
+});
+
+test('removing one player leaves the others alone', () => {
+  const p = make();
+  const sam = p.add({ name: 'Sam' });
+  const alex = p.add({ name: 'Alex' });
+  p.remove(sam.id);
+  assert.deepEqual(p.list().map((x) => x.name), ['Alex']);
+  assert.equal(p.current().id, alex.id);
+});
+
+test('an older child starts a little further on, never past the top level', () => {
+  assert.equal(startLevel(4, 8), 1);
+  assert.equal(startLevel(null, 8), 1);
+  assert.equal(startLevel(7, 8), 2);
+  assert.equal(startLevel(8, 8), 2);
+  assert.equal(startLevel(10, 8), 3);
+  assert.equal(startLevel(10, 2), 2);
+});
+
+test('when the device is full, a failed save leaves the players as they were', () => {
+  const storage = memoryStorage();
+  const p = new Profiles(storage);
+  const sam = p.add({ name: 'Sam', age: 6 });
+  const setItem = storage.setItem;
+  storage.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.throws(() => p.add({ name: 'Alex', photo: 'data:image/jpeg;base64,huge' }));
+  assert.deepEqual(p.list().map((x) => x.name), ['Sam']);
+  assert.equal(p.current().id, sam.id);
+  assert.throws(() => p.update(sam.id, { name: 'Sammy', age: 7 }));
+  assert.equal(p.current().name, 'Sam');
+  storage.setItem = setItem;
+  p.add({ name: 'Alex' });
+  assert.deepEqual(p.list().map((x) => x.name), ['Sam', 'Alex']);
+});

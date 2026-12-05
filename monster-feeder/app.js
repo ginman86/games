@@ -1,8 +1,10 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=6';
-import * as sound from './sound.js?v=6';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=7';
+import * as sound from './sound.js?v=7';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=1';
+import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=2';
 import { say, onSpeech, voiceState } from '../shared/voice.js?v=1';
 
@@ -14,24 +16,15 @@ const STORE = 'monster-feeder';
 const NEXT_MONSTER_MS = 3200;
 const SIGNS = { '+': '+', '-': '−', '*': '×' };
 
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(STORE)) ?? {};
-  } catch {
-    return {};
-  }
-}
+// Progress is kept for whoever was picked on the home page (or for a guest).
+const profiles = new Profiles(deviceStorage());
+const player = profiles.current();
+const saved = profiles.progress(STORE);
+const progress = new Progress(saved.level ?? startLevel(player?.age, MAX_LEVEL), saved.stars);
 
 function save() {
-  try {
-    localStorage.setItem(STORE, JSON.stringify({ level: progress.level, stars: progress.stars }));
-  } catch {
-    // Private browsing: the stars just do not survive a reload.
-  }
+  profiles.saveProgress(STORE, { level: progress.level, stars: progress.stars });
 }
-
-const saved = load();
-const progress = new Progress(saved.level, saved.stars);
 
 let phase = 'sum'; // 'sum' (typing the answer), 'feed' (dragging apples), 'party'
 let problem = null;
@@ -372,4 +365,5 @@ if (new URLSearchParams(location.search).has('debug')) {
   window.__mf = { get problem() { return problem; }, get phase() { return phase; }, get feeding() { return feeding; } };
 }
 
+if (player) $('who').append(avatar(player), player.name);
 newRound();

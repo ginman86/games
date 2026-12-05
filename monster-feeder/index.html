@@ -28,6 +28,13 @@
   }
   #home { text-decoration: none; }
   #nav { display: flex; align-items: center; gap: 2.5vw; }
+  #who { display: flex; align-items: center; gap: 1vw; font-size: 0.6em; max-width: 26vw; overflow: hidden; white-space: nowrap; }
+  .avatar {
+    flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; border: 0.12em solid #fff; box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.3); line-height: 1;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
   #music { border: 0; background: none; padding: 0; font-size: inherit; line-height: 1; cursor: pointer; }
   #stars.bump { animation: bump 0.5s ease-out; }
   @keyframes bump { 40% { transform: scale(1.5); } }
@@ -163,6 +170,7 @@
     <div id="nav">
       <a id="home" href="../" aria-label="All games">🏠</a>
       <button id="music" aria-label="Music" aria-pressed="true">🎵</button>
+      <span id="who"></span>
     </div>
     <div id="stars" aria-label="Stars">⭐ <span id="starCount">0</span></div>
     <div id="level" role="group" aria-label="Level">
@@ -196,6 +204,6 @@
     </div>
   </div>
   <div id="fx" aria-hidden="true"></div>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

@@ -9,47 +9,146 @@
 <link rel="icon" href="data:,">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   html, body { min-height: 100%; margin: 0; }
   body {
     background: linear-gradient(160deg, #1b3a5c, #2a1b4d);
     font-family: "Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
     font-weight: 800; color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 5vmin; padding: 6vmin; min-height: 100vh; min-height: 100dvh;
+    gap: 3.5vmin; padding: 4vmin; min-height: 100vh; min-height: 100dvh;
     user-select: none; -webkit-user-select: none;
   }
-  h1 { margin: 0; font-size: min(9vw, 9vh); }
-  #games { display: flex; flex-wrap: wrap; justify-content: center; gap: 5vmin; }
+  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  h1 { margin: 0; font-size: min(6vw, 7vh); text-align: center; }
+
+  /* Players */
+  #players { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 3vmin; }
+  .player {
+    position: relative; border: 0; background: none; padding: 0; width: min(17vw, 19vh);
+    display: flex; flex-direction: column; align-items: center; gap: 0.6vmin;
+    font-size: min(2.8vw, 3.4vh); line-height: 1.15;
+  }
+  .player .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player .stars { font-size: 0.8em; opacity: 0.85; }
+  .avatar {
+    width: min(13vw, 15vh); height: min(13vw, 15vh); border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; color: #1b2a4a; border: 0.7vmin solid rgba(255, 255, 255, 0.35);
+    font-size: min(8vw, 9vh); line-height: 1;
+    box-shadow: 0 1vh 2vh rgba(0, 0, 0, 0.35);
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .player[aria-pressed="true"] .avatar { border-color: #ffcf33; transform: scale(1.1); }
+  .player[aria-pressed="true"] .name { color: #ffcf33; }
+  .player.add .avatar { background: rgba(255, 255, 255, 0.18); color: #fff; border-style: dashed; }
+  .player:focus-visible .avatar { outline: 5px solid #fff; outline-offset: 4px; }
+  #edit {
+    border: 0; border-radius: 2em; padding: 0.3em 1em; background: rgba(255, 255, 255, 0.18);
+    font-size: min(2.8vw, 3.4vh);
+  }
+
+  /* Games */
+  #games { display: flex; flex-wrap: wrap; justify-content: center; gap: 4vmin; }
   .game {
-    width: min(27vw, 44vh); min-width: 150px; aspect-ratio: 1; border-radius: 12%;
+    position: relative; width: min(25vw, 36vh); min-width: 140px; aspect-ratio: 1; border-radius: 12%;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
     text-decoration: none; color: #1b2a4a; text-align: center;
-    font-size: min(3.2vw, 5vh); line-height: 1.1;
+    font-size: min(3vw, 4.2vh); line-height: 1.1;
     box-shadow: 0 1.2vh 0 rgba(0, 0, 0, 0.3), 0 3vh 5vh rgba(0, 0, 0, 0.35);
     touch-action: manipulation;
   }
   .game:active { transform: translateY(0.8vh); }
   .game:focus-visible { outline: 6px solid #fff; outline-offset: 6px; }
-  .game span { font-size: min(13vw, 21vh); line-height: 1; }
-  @media (orientation: portrait) {
-    .game { width: min(40vw, 26vh); font-size: min(4.6vw, 3vh); }
-    .game span { font-size: min(19vw, 12vh); }
+  .game .pic { font-size: min(12vw, 17vh); line-height: 1; }
+  .game .badge {
+    position: absolute; top: -4%; right: -4%; padding: 0.2em 0.6em; border-radius: 2em;
+    background: #fff; font-size: 0.8em; box-shadow: 0 0.5vh 1vh rgba(0, 0, 0, 0.3);
   }
   .mirror { background: #ffcf33; }
   .monster { background: #8fe38a; }
   .shop { background: #ffb59e; }
+  @media (orientation: portrait) {
+    .game { width: min(40vw, 22vh); font-size: min(4.6vw, 2.6vh); }
+    .game .pic { font-size: min(19vw, 10vh); }
+    .player { width: min(26vw, 13vh); font-size: min(4vw, 2.2vh); }
+    .avatar { width: min(20vw, 10vh); height: min(20vw, 10vh); font-size: min(12vw, 6vh); }
+    #edit { font-size: min(4vw, 2.2vh); }
+  }
+
+  /* Adding or changing a player */
+  dialog {
+    border: 0; border-radius: 4vmin; padding: 4vmin; width: min(92vw, 560px); max-height: 94vh;
+    background: #fff; color: #1b2a4a; font-size: min(4.4vw, 22px);
+    box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.5);
+  }
+  dialog::backdrop { background: rgba(10, 15, 40, 0.7); }
+  dialog form { display: flex; flex-direction: column; align-items: center; gap: 2vmin; margin: 0; }
+  #shot {
+    position: relative; width: min(46vw, 34vh, 240px); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+    background: #e8ecf5; border: 6px solid #ffcf33;
+    display: flex; align-items: center; justify-content: center; font-size: min(26vw, 19vh, 130px); line-height: 1;
+  }
+  #shot video, #shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #shot video { transform: scaleX(-1); }
+  #photoRow, #faces, #ageRow, #endRow, #dangerRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5vmin; }
+  .btn { border: 0; border-radius: 2em; padding: 0.45em 1.1em; background: #e8ecf5; }
+  .btn.go { background: #43c466; color: #fff; }
+  .btn.go:disabled { opacity: 0.4; }
+  .btn.warn { background: #ffe1dc; color: #a12a1a; font-size: 0.8em; }
+  .btn.warn.sure { background: #d93a25; color: #fff; }
+  #faces button { border: 0; background: none; padding: 0; font-size: 1.7em; line-height: 1; border-radius: 50%; }
+  #faces button[aria-pressed="true"] { outline: 4px solid #ffcf33; }
+  #name {
+    font: inherit; color: inherit; width: 100%; text-align: center; padding: 0.4em; border-radius: 0.6em;
+    border: 3px solid #b8c4dc; user-select: text; -webkit-user-select: text;
+  }
+  #name:focus { outline: none; border-color: #2b56d9; }
+  #ageRow .btn { width: 2.2em; height: 2.2em; padding: 0; border-radius: 50%; }
+  #age { min-width: 2.2em; text-align: center; font-size: 1.4em; }
+  #note { font: 500 0.62em/1.4 system-ui, sans-serif; text-align: center; opacity: 0.7; margin: 0; }
 </style>
 </head>
 <body>
-  <h1>Pick a game</h1>
+  <h1 id="hello">Who's playing?</h1>
+  <div id="players"></div>
+  <button id="edit" hidden>✏️ Change</button>
   <div id="games">
-    <a class="game mirror" id="mirror" href="word-mirror/"><span aria-hidden="true">🪞</span>Word Mirror</a>
-    <a class="game monster" href="monster-feeder/"><span aria-hidden="true">👾</span>Monster Feeder</a>
-    <a class="game shop" href="shopkeeper/"><span aria-hidden="true">🛒</span>Shopkeeper</a>
+    <a class="game mirror" id="mirror" href="word-mirror/"><span class="pic" aria-hidden="true">🪞</span>Word Mirror</a>
+    <a class="game monster" data-game="monster-feeder" href="monster-feeder/"><span class="pic" aria-hidden="true">👾</span>Monster Feeder</a>
+    <a class="game shop" data-game="shopkeeper" href="shopkeeper/"><span class="pic" aria-hidden="true">🛒</span>Shopkeeper</a>
   </div>
-  <script>
-    // Special names for Word Mirror ride along: games/?names=sam,alex
-    if (location.search) document.getElementById('mirror').href += location.search;
-  </script>
+
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form method="dialog" id="form">
+      <strong id="editorTitle">New player</strong>
+      <div id="shot" aria-label="Picture">
+        <span id="face"></span>
+        <video id="cam" autoplay muted playsinline hidden></video>
+        <img id="photo" alt="" hidden>
+      </div>
+      <div id="photoRow">
+        <button type="button" class="btn" id="snap">📸 Take picture</button>
+      </div>
+      <div id="faces" role="group" aria-label="Or pick a face"></div>
+      <input id="name" type="text" maxlength="20" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <div id="ageRow" role="group" aria-label="Age">
+        <span>Age</span>
+        <button type="button" class="btn" id="younger" aria-label="Younger">−</button>
+        <span id="age">5</span>
+        <button type="button" class="btn" id="older" aria-label="Older">+</button>
+      </div>
+      <div id="endRow">
+        <button type="button" class="btn" id="cancel">Cancel</button>
+        <button type="submit" class="btn go" id="save">Save</button>
+      </div>
+      <div id="dangerRow" hidden>
+        <button type="button" class="btn warn" id="reset">Reset stars and levels</button>
+        <button type="button" class="btn warn" id="remove">Delete player</button>
+      </div>
+      <p id="note">Pictures and names stay on this device. Nothing is sent anywhere.</p>
+    </form>
+  </dialog>
+  <script type="module" src="home.js?v=1"></script>
 </body>
 </html>
