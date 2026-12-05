@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Monster Feeder</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: linear-gradient(170deg, #8fd3ff, #c9f0c2 70%, #8ed07f);
+    font-family: "Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    font-weight: 800; color: #1b2a4a;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+
+  #top {
+    position: absolute; top: 0; left: 0; right: 0; height: 10vh; padding: 0 2vw;
+    padding-top: env(safe-area-inset-top);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: min(5vw, 6vh);
+  }
+  #home { text-decoration: none; }
+  #stars.bump { animation: bump 0.5s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.5); } }
+  #level { display: flex; align-items: center; gap: 1vw; opacity: 0.55; font-size: min(3vw, 3.6vh); }
+  #level button {
+    width: min(6vw, 7vh); height: min(6vw, 7vh); border-radius: 50%; border: 0; padding: 0;
+    background: rgba(255, 255, 255, 0.7); cursor: pointer;
+  }
+
+  #game { position: absolute; inset: 10vh 0 0 0; display: flex; padding: 0 2vw 2vh; gap: 2vw; }
+  #left, #right { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  #bubble {
+    position: relative; background: #fff; border-radius: 4vmin; padding: 1.5vmin 4vmin;
+    box-shadow: 0 0.8vh 0 rgba(0, 0, 0, 0.15); margin-bottom: 3vmin; max-width: 100%;
+  }
+  #bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -2.6vmin; margin-left: -2.5vmin;
+    border: 2.6vmin solid transparent; border-top-color: #fff; border-bottom: 0;
+  }
+  #bubble.shake { animation: shake 0.45s; }
+  #sum { display: flex; align-items: center; justify-content: center; gap: 0.3em; font-size: min(8vw, 12vh); line-height: 1.2; white-space: nowrap; }
+  #sum.long { font-size: min(5.6vw, 12vh); }
+  #sum .box {
+    min-width: 1.5em; padding: 0 0.15em; text-align: center; border-radius: 0.18em;
+    border: 0.08em dashed #7a8bb0; background: #eef3ff; color: #2b56d9;
+  }
+  #sum .box.right { border-style: solid; border-color: #2e9e4f; background: #dcf7e2; color: #1e7a3a; }
+  #hint { display: flex; align-items: center; justify-content: center; gap: 2vmin; padding: 1vmin 0 1.5vmin; font-size: min(4vw, 6vh); }
+  .dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5vmin; }
+  .dots i { width: 2.2vmin; height: 2.2vmin; border-radius: 50%; background: #2b7de9; }
+  .dots.second i { background: #f08a24; }
+  .dots i.x { background: #c9ced8; position: relative; }
+  .dots i.x::after { content: "✕"; position: absolute; inset: 0; font-size: 2vmin; line-height: 2.2vmin; text-align: center; color: #d33; font-style: normal; }
+  .rods { display: flex; align-items: flex-end; gap: 0.6vmin; }
+  .rods b {
+    width: 2vmin; height: 13vmin; border-radius: 0.5vmin;
+    background: repeating-linear-gradient(#2b7de9 0 1.1vmin, #fff 1.1vmin 1.3vmin);
+  }
+  .rods.second b { background: repeating-linear-gradient(#f08a24 0 1.1vmin, #fff 1.1vmin 1.3vmin); }
+
+  #monsterWrap { position: relative; width: min(36vw, 50vh); aspect-ratio: 1; flex: 0 1 auto; }
+  #monster { width: 100%; height: 100%; }
+  #monster svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  #monster.arrive { animation: arrive 0.5s ease-out; }
+  #monster.shake { animation: shake 0.45s; }
+  #monster.dance { animation: dance 0.5s ease-in-out infinite; }
+  .mouth { transform-box: fill-box; transform-origin: center; transform: scale(0.75, 0.22); transition: transform 0.14s ease-out; }
+  #monster.open .mouth { transform: none; }
+  .pupil { transition: transform 0.2s; }
+  #monster.open .pupil { transform: translateY(3px); }
+  @keyframes arrive { from { transform: translateY(60vh) rotate(-20deg); } }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-4%) rotate(-4deg); }
+    40%, 80% { transform: translateX(4%) rotate(4deg); }
+  }
+  @keyframes dance {
+    0%, 100% { transform: translateY(0) rotate(-7deg); }
+    50% { transform: translateY(-9%) rotate(7deg); }
+  }
+  #count {
+    position: absolute; top: 4%; right: -25%; min-width: 1.7em; height: 1.7em; padding: 0 0.3em;
+    border-radius: 0.85em; background: #ffcf33; border: 0.08em solid #fff;
+    font-size: min(9vw, 12vh); line-height: 1.55em; text-align: center;
+    box-shadow: 0 0.6vh 1.6vh rgba(0, 0, 0, 0.25);
+  }
+  #count.bump { animation: bump 0.3s ease-out; }
+
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: min(2vw, 2.4vh); }
+  #pad button {
+    width: min(13vw, 18vh); height: min(13vw, 18vh); border-radius: 26%; border: 0; padding: 0;
+    background: #fff; font-size: min(7.5vw, 10vh); cursor: pointer;
+    box-shadow: 0 0.9vh 0 #b8c4dc;
+  }
+  #pad button:active { transform: translateY(0.6vh); box-shadow: 0 0.3vh 0 #b8c4dc; }
+  #pad button[data-key="ok"] { background: #43c466; box-shadow: 0 0.9vh 0 #2a8d45; color: #fff; }
+  #pad button[data-key="back"] { background: #ffd9d2; box-shadow: 0 0.9vh 0 #d9a79d; }
+
+  #feed { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; }
+  #want { font-size: min(8vw, 11vh); line-height: 1; background: rgba(255, 255, 255, 0.75); border-radius: 3vmin; padding: 1.2vmin 3vmin; }
+  #tray {
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1vmin;
+    background: #b98652; border: 1.2vmin solid #8a5a2b; border-radius: 4vmin; padding: 2vmin;
+    max-width: 100%;
+  }
+  .food { font-size: min(6.4vw, 8.6vh); line-height: 1.1; cursor: grab; touch-action: none; position: relative; }
+  .food.crate {
+    display: grid; grid-template-columns: repeat(5, 1fr); font-size: min(2.5vw, 3.3vh);
+    background: #e9c08c; border: 0.25em solid #7a4a1e; border-radius: 0.4em; padding: 0.15em;
+  }
+  .food.held { z-index: 5; cursor: grabbing; filter: drop-shadow(0 1vh 1vh rgba(0, 0, 0, 0.35)); }
+  .food.flying { z-index: 5; pointer-events: none; }
+  .food.gone { visibility: hidden; pointer-events: none; }
+  .food.back { transition: transform 0.3s ease-out; }
+  .food.fresh { animation: fresh 0.3s ease-out; }
+  @keyframes fresh { from { transform: scale(0); } }
+
+  #fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #fx span { position: absolute; top: 0; font-size: 6vmin; line-height: 1; }
+
+  @media (orientation: portrait) {
+    #game { flex-direction: column; }
+    #monsterWrap { width: min(46vw, 26vh); }
+    #sum { font-size: min(12vw, 7vh); }
+    #sum.long { font-size: min(8.5vw, 7vh); }
+    #pad button { width: min(20vw, 9.5vh); height: min(20vw, 9.5vh); font-size: min(11vw, 5.5vh); }
+    .food { font-size: min(11vw, 5.4vh); }
+    .food.crate { font-size: min(4.2vw, 2.1vh); }
+    #count { font-size: min(13vw, 7vh); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #monster.dance, #monster.arrive { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="top">
+    <a id="home" href="../" aria-label="All games">🏠</a>
+    <div id="stars" aria-label="Stars">⭐ <span id="starCount">0</span></div>
+    <div id="level" role="group" aria-label="Level">
+      <button id="easier" aria-label="Easier">−</button>
+      <span>Level <span id="levelNow">1</span></span>
+      <button id="harder" aria-label="Harder">+</button>
+    </div>
+  </div>
+  <div id="game">
+    <div id="left">
+      <div id="bubble">
+        <div id="sum" aria-live="polite"></div>
+        <div id="hint" aria-hidden="true" hidden></div>
+      </div>
+      <div id="monsterWrap">
+        <div id="monster" aria-hidden="true"></div>
+        <div id="count" hidden>0</div>
+      </div>
+    </div>
+    <div id="right">
+      <div id="pad" role="group" aria-label="Number pad">
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+        <button data-key="back" aria-label="Rub out">⌫</button><button data-key="0">0</button><button data-key="ok" aria-label="Check">✓</button>
+      </div>
+      <div id="feed" hidden>
+        <div id="want"></div>
+        <div id="tray"></div>
+      </div>
+    </div>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
