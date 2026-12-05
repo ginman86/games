@@ -10,6 +10,10 @@ export function unlock() {
   if (ctx.state !== 'running') ctx.resume();
 }
 
+export function state() {
+  return ctx?.state ?? 'not started';
+}
+
 function tone(from, to, startS, lengthS, type = 'sine', volume = 0.16) {
   if (!ctx) return;
   const start = ctx.currentTime + startS;

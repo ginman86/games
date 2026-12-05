@@ -6,11 +6,12 @@ const VOLUME = 0.2;
 const FADE_S = 1.2;
 
 // `button` toggles the music; `tracks` are the files to play, in order.
+// Returns { wake, state }: call wake() to restart music the browser has paused.
 export function setUpMusic(button, tracks) {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) {
     button.hidden = true;
-    return;
+    return { wake() {}, state: () => 'none' };
   }
   let on = true;
   try {
@@ -62,10 +63,18 @@ export function setUpMusic(button, tracks) {
     source.start();
   }
 
+  // An iPad pauses sound when the voice speaks or a call comes in, and does
+  // not always start it again by itself.
+  function wake() {
+    if (ctx && on && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+
   function start() {
-    if (!on || source) return;
+    if (!on) return;
+    if (source) return wake();
     ctx ??= new AudioContext();
-    ctx.resume();
+    ctx.onstatechange = wake;
+    ctx.resume().catch(() => {});
     play();
   }
 
@@ -96,7 +105,8 @@ export function setUpMusic(button, tracks) {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend();
-    else ctx.resume();
+    else wake();
   });
   render();
+  return { wake, state: () => (on ? ctx?.state ?? 'not started' : 'off') };
 }

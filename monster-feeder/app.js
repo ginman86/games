@@ -1,9 +1,10 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=5';
-import * as sound from './sound.js?v=5';
-import { setUpMusic } from '../shared/music.js?v=1';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=6';
+import * as sound from './sound.js?v=6';
+import { setUpMusic } from '../shared/music.js?v=2';
+import { say, onSpeech, voiceState } from '../shared/voice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');
@@ -39,17 +40,6 @@ let entry = '';
 let firstTry = true;
 let holding = 0; // apples being dragged right now
 let nextTimer = 0;
-
-function say(text) {
-  const synth = window.speechSynthesis;
-  if (!synth) return;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
-  u.rate = 0.95;
-  u.pitch = 1.2;
-  synth.speak(u);
-}
 
 function replay(el, name) {
   el.classList.remove(name);
@@ -364,9 +354,22 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
+const music = setUpMusic($('music'), ['../shared/music/town.mp3', '../shared/music/wander.mp3']);
+onSpeech(() => {
+  sound.unlock();
+  music.wake();
+});
+
 if (new URLSearchParams(location.search).has('debug')) {
+
+  // A small readout for tracking down sound problems: add ?debug to the address.
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:1vw;bottom:1vh;z-index:9;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:500 13px system-ui';
+  document.body.append(box);
+  setInterval(() => {
+    box.textContent = `music: ${music.state()} | effects: ${sound.state()} | voice: ${voiceState()}`;
+  }, 400);
   window.__mf = { get problem() { return problem; }, get phase() { return phase; }, get feeding() { return feeding; } };
 }
 
-setUpMusic($('music'), ['../shared/music/town.mp3', '../shared/music/wander.mp3']);
 newRound();
