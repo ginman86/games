@@ -1,8 +1,8 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=2';
-import * as sound from './sound.js?v=2';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=3';
+import * as sound from './sound.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');

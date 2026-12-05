@@ -1,9 +1,9 @@
 // The rules of Monster Feeder: the sums, the levels, and how feeding works.
 // No browser needed, so it can be tested on its own.
 
+import { Progress as SharedProgress } from '../shared/progress.js?v=1';
+
 export const MAX_LEVEL = 8;
-const UP_AFTER = 3; // first-try answers in a row to move up
-const DOWN_AFTER = 2; // misses in a row to move down
 
 // A whole number from min to max, both included.
 function between(min, max, random) {
@@ -67,41 +67,10 @@ export function makeProblem(level, random = Math.random) {
   }
 }
 
-// Keeps the stars and decides when the sums get harder or easier.
-export class Progress {
-  #hits = 0;
-  #misses = 0;
-
-  constructor(level = 1, stars = 0) {
-    this.level = clampLevel(level);
-    const n = Math.floor(Number(stars));
-    this.stars = Number.isFinite(n) && n > 0 ? n : 0;
-  }
-
-  setLevel(level) {
-    this.level = clampLevel(level);
-    this.#hits = 0;
-    this.#misses = 0;
-  }
-
-  // Call when a monster has been fed. `firstTry` is whether the sum was
-  // answered without a wrong go. Returns 'up', 'down' or null.
-  record(firstTry) {
-    this.stars++;
-    if (firstTry) {
-      this.#misses = 0;
-      if (++this.#hits < UP_AFTER) return null;
-      this.#hits = 0;
-      if (this.level === MAX_LEVEL) return null;
-      this.level++;
-      return 'up';
-    }
-    this.#hits = 0;
-    if (++this.#misses < DOWN_AFTER) return null;
-    this.#misses = 0;
-    if (this.level === 1) return null;
-    this.level--;
-    return 'down';
+// Stars and levels, with this game's top level.
+export class Progress extends SharedProgress {
+  constructor(level, stars) {
+    super(MAX_LEVEL, level, stars);
   }
 }
 

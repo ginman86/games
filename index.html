@@ -21,18 +21,23 @@
   h1 { margin: 0; font-size: min(9vw, 9vh); }
   #games { display: flex; flex-wrap: wrap; justify-content: center; gap: 5vmin; }
   .game {
-    width: min(38vw, 48vh); min-width: 150px; aspect-ratio: 1; border-radius: 12%;
+    width: min(27vw, 44vh); min-width: 150px; aspect-ratio: 1; border-radius: 12%;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
     text-decoration: none; color: #1b2a4a; text-align: center;
-    font-size: min(4.2vw, 5.2vh); line-height: 1.1;
+    font-size: min(3.2vw, 5vh); line-height: 1.1;
     box-shadow: 0 1.2vh 0 rgba(0, 0, 0, 0.3), 0 3vh 5vh rgba(0, 0, 0, 0.35);
     touch-action: manipulation;
   }
   .game:active { transform: translateY(0.8vh); }
   .game:focus-visible { outline: 6px solid #fff; outline-offset: 6px; }
-  .game span { font-size: min(18vw, 22vh); line-height: 1; }
+  .game span { font-size: min(13vw, 21vh); line-height: 1; }
+  @media (orientation: portrait) {
+    .game { width: min(40vw, 26vh); font-size: min(4.6vw, 3vh); }
+    .game span { font-size: min(19vw, 12vh); }
+  }
   .mirror { background: #ffcf33; }
   .monster { background: #8fe38a; }
+  .shop { background: #ffb59e; }
 </style>
 </head>
 <body>
@@ -40,6 +45,7 @@
   <div id="games">
     <a class="game mirror" id="mirror" href="word-mirror/"><span aria-hidden="true">🪞</span>Word Mirror</a>
     <a class="game monster" href="monster-feeder/"><span aria-hidden="true">👾</span>Monster Feeder</a>
+    <a class="game shop" href="shopkeeper/"><span aria-hidden="true">🛒</span>Shopkeeper</a>
   </div>
   <script>
     // Special names for Word Mirror ride along: games/?names=sam,alex
