@@ -1,8 +1,8 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=3';
-import * as sound from './sound.js?v=3';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=4';
+import * as sound from './sound.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');
@@ -58,31 +58,18 @@ function replay(el, name) {
 
 // ---- The monster ----
 
+const MONSTERS = 8; // art/m1-closed.webp ... art/m8-happy.webp
+let monsterNow = 0;
+
+// Each monster is three pictures stacked up: mouth closed, mouth open and
+// cheering. The styles show one at a time.
 function drawMonster() {
-  const hue = Math.floor(Math.random() * 360);
-  const eyes = 1 + Math.floor(Math.random() * 3);
-  const r = [0, 27, 21, 16][eyes];
-  const xs = [[], [100], [70, 130], [56, 100, 144]][eyes];
-  const body = `hsl(${hue} 70% 55%)`;
-  const dark = `hsl(${hue} 70% 35%)`;
-  const horns = Math.random() < 0.6
-    ? `<path d="M50 56 L36 10 L80 36 Z" fill="${dark}"/><path d="M150 56 L164 10 L120 36 Z" fill="${dark}"/>`
-    : `<circle cx="38" cy="44" r="18" fill="${dark}"/><circle cx="162" cy="44" r="18" fill="${dark}"/>`;
-  const eyeDots = xs
-    .map((x) => `<circle cx="${x}" cy="74" r="${r}" fill="#fff" stroke="#111" stroke-width="3"/>
-      <circle class="pupil" cx="${x}" cy="77" r="${r * 0.45}" fill="#111"/>`)
-    .join('');
-  monster.innerHTML = `<svg viewBox="0 0 200 200">
-    ${horns}
-    <ellipse cx="62" cy="188" rx="24" ry="10" fill="${dark}"/><ellipse cx="138" cy="188" rx="24" ry="10" fill="${dark}"/>
-    <path d="M100 22 C160 22 188 70 188 122 C188 172 150 190 100 190 C50 190 12 172 12 122 C12 70 40 22 100 22 Z" fill="${body}" stroke="#111" stroke-width="3"/>
-    ${eyeDots}
-    <g class="mouth">
-      <ellipse cx="100" cy="142" rx="52" ry="34" fill="#3a0d1c" stroke="#111" stroke-width="3"/>
-      <ellipse cx="100" cy="162" rx="28" ry="11" fill="#ff6b81"/>
-      <path d="M68 116 l9 16 l9 -16 z M114 116 l9 16 l9 -16 z" fill="#fff"/>
-    </g>
-  </svg>`;
+  let n;
+  do n = 1 + Math.floor(Math.random() * MONSTERS); while (n === monsterNow);
+  monsterNow = n;
+  monster.innerHTML = ['closed', 'open', 'happy']
+    .map((pose) => `<img class="${pose}" src="art/m${n}-${pose}.webp?v=1" alt="" draggable="false">`)
+    .join('') + '<div class="mouth"></div>';
   monster.className = '';
   replay(monster, 'arrive');
 }
