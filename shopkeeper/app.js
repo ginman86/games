@@ -1,9 +1,9 @@
 // The browser side of Shopkeeper: the shelf, the receipt, the coins and the
 // voice. The rules live in shop.js.
 
-import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=4';
+import { MAX_LEVEL, basketSize, makeShelf, paidWith, coinsFor, Till, money, sayMoney, countUp } from './shop.js?v=5';
 import { Progress } from '../shared/progress.js?v=1';
-import * as sound from './sound.js?v=4';
+import * as sound from './sound.js?v=5';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=2';
@@ -316,6 +316,7 @@ function sold() {
   renderTop();
   replay($('stars'), 'bump');
   $('dropIcon').textContent = '🛍️';
+  $('keeper').classList.add('happy');
   confetti();
   setTimeout(sound.kaching, 300);
   setTimeout(() => say(moved === 'up' ? 'Thank you! Level up!' : 'Thank you! Come again!'), 1100);
@@ -334,6 +335,7 @@ function renderTop() {
 function newRound() {
   clearTimeout(timer);
   phase = 'pick';
+  $('keeper').classList.remove('happy');
   basket = [];
   till = null;
   entry = '';

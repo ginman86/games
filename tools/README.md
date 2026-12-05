@@ -6,6 +6,9 @@ They call OpenRouter and read the key from the `OPENROUTER_API_KEY` environment 
 
 - `gen-image.mjs <out> <prompt> [reference images]`: makes one picture with Nano Banana. Give a reference picture to edit it, for example the same monster with its mouth open.
 - `cut-monsters.mjs`: cuts the magenta background out of `art/m1-closed.png` and so on, lines up the three poses of each monster, and writes WebP files to `out/`. Needs `npm i sharp`.
+- `cut-character.mjs <name> <pose> ...`: the same cut-out for any one character, for example `keeper closed happy`.
 - `gen-music.mjs <out> <prompt>`: makes a 30-second clip with Lyria.
 
 The monsters were made on a flat magenta background so it could be cut out, in the poses `closed`, `open` and `happy`.
+
+Set `ASPECT=1:1` (or `16:9`) before `gen-image.mjs` to choose the shape. The home page covers are in `art/`, and the shop backdrop and shopkeeper are in `shopkeeper/art/`.

@@ -6,7 +6,7 @@ const content = [{ type: 'text', text: prompt }, ...refs.map((f) => ({ type: 'im
 const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
   method: 'POST',
   headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ model, modalities: ['image', 'text'], messages: [{ role: 'user', content }] }),
+  body: JSON.stringify({ model, modalities: ['image', 'text'], ...(process.env.ASPECT ? { image_config: { aspect_ratio: process.env.ASPECT } } : {}), messages: [{ role: 'user', content }] }),
 });
 const json = await res.json();
 const url = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
