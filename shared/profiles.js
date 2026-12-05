@@ -2,7 +2,7 @@
 // the browser's own storage on the device; nothing is sent anywhere.
 
 const STORE = 'games-profiles';
-const GAMES = ['monster-feeder', 'shopkeeper']; // also where a guest's progress is kept
+const GAMES = ['monster-feeder', 'monster-picnic', 'shopkeeper']; // also where a guest's progress is kept
 const NAME_MAX = 20;
 
 // Stands in for localStorage in tests, and when the browser refuses storage.

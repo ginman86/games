@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Monster Picnic</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: linear-gradient(175deg, #9ad8ff, #d6f3c0 55%, #86cf7a);
+    font-family: "Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    font-weight: 800; color: #1b2a4a;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+
+  #top {
+    position: absolute; top: 0; left: 0; right: 0; height: 10vh; padding: 0 2vw;
+    padding-top: env(safe-area-inset-top);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: min(5vw, 6vh);
+  }
+  #home { text-decoration: none; }
+  #nav { display: flex; align-items: center; gap: 2.5vw; }
+  #who { display: flex; align-items: center; gap: 1vw; font-size: 0.6em; max-width: 26vw; overflow: hidden; white-space: nowrap; }
+  .avatar {
+    flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; border: 0.12em solid #fff; box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.3); line-height: 1;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  #music { border: 0; background: none; padding: 0; font-size: inherit; line-height: 1; cursor: pointer; }
+  #stars.bump { animation: bump 0.5s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.5); } }
+  #level { display: flex; align-items: center; gap: 1vw; opacity: 0.55; font-size: min(3vw, 3.6vh); }
+  #level button {
+    width: min(6vw, 7vh); height: min(6vw, 7vh); border-radius: 50%; border: 0; padding: 0;
+    background: rgba(255, 255, 255, 0.7); cursor: pointer;
+  }
+
+  #game {
+    position: absolute; inset: 10vh 0 0 0; padding: 0 2vw 2.5vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1vh;
+  }
+
+  /* The sum */
+  #bubble {
+    background: #fff; border-radius: 3vmin; padding: 0.5vmin 4vmin; flex: none;
+    box-shadow: 0 0.7vh 0 rgba(0, 0, 0, 0.15); text-align: center;
+  }
+  #bubble.shake { animation: shake 0.45s; }
+  #sum { display: flex; align-items: center; justify-content: center; gap: 0.3em; font-size: min(6.5vw, 8.5vh); line-height: 1.25; white-space: nowrap; }
+  #sum .box {
+    min-width: 1.5em; padding: 0 0.15em; text-align: center; border-radius: 0.18em;
+    border: 0.08em dashed #b8c4dc; background: #f3f5fa; color: #2b56d9;
+  }
+  #sum .box.active { border-color: #2b56d9; background: #eef3ff; }
+  #sum .box.right { border-style: solid; border-color: #2e9e4f; background: #dcf7e2; color: #1e7a3a; }
+  #fact { font-size: min(3vw, 4vh); line-height: 1.3; color: #1e7a3a; }
+
+  /* The monsters and their plates */
+  #table {
+    --w: 20vw;
+    flex: 1 1 0; min-height: 0; width: 100%;
+    display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0.5vh 1.5vw;
+  }
+  .break { flex-basis: 100%; height: 0; }
+  .cell { width: var(--w); display: flex; flex-direction: column; align-items: center; border-radius: 2vmin; }
+  .cell.target { background: rgba(255, 255, 255, 0.45); }
+  .mon { position: relative; width: 100%; height: calc(var(--w) * 0.82); }
+  .mon img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
+    pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 0.8vh 0.7vh rgba(0, 0, 0, 0.22));
+  }
+  .mon img.closed { opacity: 1; }
+  #table.hungry .mon img.closed, #table.party .mon img.closed { opacity: 0; }
+  #table.hungry:not(.party) .mon img.open { opacity: 1; }
+  #table.party .mon img.happy { opacity: 1; }
+  #table.party .mon { animation: dance 0.5s ease-in-out infinite; }
+  .cell.grumpy .mon { animation: shake 0.45s 2; filter: saturate(0.35); }
+  .plate {
+    position: relative; width: 92%; min-height: calc(var(--w) * 0.34); padding: calc(var(--w) * 0.02);
+    display: grid; grid-template-columns: repeat(5, 1fr); align-content: center; justify-items: center;
+    background: #fff; border: calc(var(--w) * 0.025) solid #d7dbe6; border-radius: calc(var(--w) * 0.12);
+    font-size: calc(var(--w) * 0.14); line-height: 1.15;
+    box-shadow: 0 0.5vh 0 rgba(0, 0, 0, 0.12);
+  }
+  .plate span { cursor: pointer; }
+  .plate span.fresh, .basket span.fresh { animation: fresh 0.25s ease-out; }
+  .plate.pulse { animation: bump 0.6s ease-out 2; border-color: #ffcf33; }
+  .pet .mon { display: flex; align-items: center; justify-content: center; font-size: calc(var(--w) * 0.55); line-height: 1; }
+  .pet .plate { background: #ffe9b8; border-color: #e0b560; }
+  @keyframes fresh { from { transform: scale(0); } }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-4%) rotate(-4deg); }
+    40%, 80% { transform: translateX(4%) rotate(4deg); }
+  }
+  @keyframes dance {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-8%) rotate(6deg); }
+  }
+
+  /* The basket */
+  #basket {
+    flex: none; width: min(96vw, 1100px); min-height: 11vh; padding: 0.6vmin 2vmin;
+    display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0.2vmin 0.6vmin;
+    background: #b98652; border: 1vmin solid #8a5a2b; border-radius: 3vmin;
+    font-size: min(5.6vw, 7.4vh); line-height: 1.1;
+  }
+  #basket.some { font-size: min(3.6vw, 4.8vh); }
+  #basket.lots { font-size: min(2.3vw, 3vh); }
+  #basket span { cursor: grab; touch-action: none; }
+  #basket span.held { position: relative; z-index: 5; filter: drop-shadow(0 1vh 1vh rgba(0, 0, 0, 0.35)); }
+  #basket:empty::after { content: "🧺"; opacity: 0.55; }
+
+  /* The number row */
+  #pad { flex: none; display: grid; grid-template-columns: repeat(12, 1fr); gap: min(1vw, 1.4vh); }
+  #pad button {
+    width: min(7vw, 9.5vh); height: min(7vw, 9.5vh); border-radius: 26%; border: 0; padding: 0;
+    background: #fff; font-size: min(4.2vw, 5.6vh); cursor: pointer;
+    box-shadow: 0 0.7vh 0 #b8c4dc;
+  }
+  #pad button:active { transform: translateY(0.5vh); box-shadow: 0 0.2vh 0 #b8c4dc; }
+  #pad button[data-key="ok"] { background: #43c466; box-shadow: 0 0.7vh 0 #2a8d45; color: #fff; }
+  #pad button[data-key="back"] { background: #ffd9d2; box-shadow: 0 0.7vh 0 #d9a79d; }
+  #pad.off { opacity: 0.35; pointer-events: none; }
+
+  #fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #fx span { position: absolute; top: 0; font-size: 6vmin; line-height: 1; }
+
+  @media (orientation: portrait) {
+    #sum { font-size: min(10vw, 6vh); }
+    #fact { font-size: min(5vw, 3vh); }
+    #pad { grid-template-columns: repeat(6, 1fr); }
+    #pad button { width: min(14vw, 7.5vh); height: min(14vw, 7.5vh); font-size: min(8vw, 4.4vh); }
+    #basket { font-size: min(9vw, 5vh); }
+    #basket.some { font-size: min(6.4vw, 3.4vh); }
+    #basket.lots { font-size: min(4.4vw, 2.2vh); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #table.party .mon { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="top">
+    <div id="nav">
+      <a id="home" href="../" aria-label="All games">🏠</a>
+      <button id="music" aria-label="Music" aria-pressed="true">🎵</button>
+      <span id="who"></span>
+    </div>
+    <div id="stars" aria-label="Stars">⭐ <span id="starCount">0</span></div>
+    <div id="level" role="group" aria-label="Level">
+      <button id="easier" aria-label="Easier">−</button>
+      <span>Level <span id="levelNow">1</span></span>
+      <button id="harder" aria-label="Harder">+</button>
+    </div>
+  </div>
+  <div id="game">
+    <div id="bubble">
+      <div id="sum" aria-live="polite"></div>
+      <div id="fact" hidden></div>
+    </div>
+    <div id="table" aria-label="Monsters"></div>
+    <div id="basket" aria-label="Basket of apples"></div>
+    <div id="pad" role="group" aria-label="Numbers">
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="0">0</button><button data-key="back" aria-label="Rub out">⌫</button><button data-key="ok" aria-label="Check">✓</button>
+    </div>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
