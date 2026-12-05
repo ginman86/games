@@ -60,6 +60,9 @@
   .dots.second i { background: #f08a24; }
   .dots i.x { background: #c9ced8; position: relative; }
   .dots i.x::after { content: "✕"; position: absolute; inset: 0; font-size: 2vmin; line-height: 2.2vmin; text-align: center; color: #d33; font-style: normal; }
+  .dots.array { row-gap: 1vmin; }
+  .dots.array.small { gap: 0.35vmin; row-gap: 0.6vmin; }
+  .dots.array.small i { width: 1.3vmin; height: 1.3vmin; }
   .rods { display: flex; align-items: flex-end; gap: 0.6vmin; }
   .rods b {
     width: 2vmin; height: 13vmin; border-radius: 0.5vmin;
@@ -114,7 +117,12 @@
   .food { font-size: min(6.4vw, 8.6vh); line-height: 1.1; cursor: grab; touch-action: none; position: relative; }
   .food.crate {
     display: grid; grid-template-columns: repeat(5, 1fr); font-size: min(2.5vw, 3.3vh);
-    background: #e9c08c; border: 0.25em solid #7a4a1e; border-radius: 0.4em; padding: 0.15em;
+    background: #e9c08c; border: 0.25em solid #7a4a1e; border-radius: 0.4em; padding: 0.15em; margin: 0.6em 0 0 0.6em;
+  }
+  .food.crate b {
+    position: absolute; top: -0.95em; left: -0.95em; min-width: 1.5em; height: 1.5em; padding: 0 0.2em;
+    border-radius: 0.75em; background: #fff; border: 0.12em solid #7a4a1e;
+    font-size: 1.1em; line-height: 1.3em; text-align: center;
   }
   .food.held { z-index: 5; cursor: grabbing; filter: drop-shadow(0 1vh 1vh rgba(0, 0, 0, 0.35)); }
   .food.flying { z-index: 5; pointer-events: none; }
@@ -176,6 +184,6 @@
     </div>
   </div>
   <div id="fx" aria-hidden="true"></div>
-  <script type="module" src="app.js?v=1"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

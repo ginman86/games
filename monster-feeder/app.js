@@ -1,8 +1,8 @@
 // The browser side of Monster Feeder: the screen, the dragging and the voice.
 // The rules live in game.js.
 
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply } from './game.js?v=1';
-import * as sound from './sound.js?v=1';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js?v=2';
+import * as sound from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');
@@ -10,6 +10,7 @@ const tray = $('tray');
 
 const STORE = 'monster-feeder';
 const NEXT_MONSTER_MS = 3200;
+const SIGNS = { '+': '+', '-': '−', '*': '×' };
 
 function load() {
   try {
@@ -100,7 +101,7 @@ function chew() {
 function renderSum(right = false) {
   const box = `<span class="box${right ? ' right' : ''}">${right ? problem.answer : entry || '&nbsp;'}</span>`;
   const part = (key) => (problem.missing === key ? box : `<span>${problem[key]}</span>`);
-  const sign = problem.op === '+' ? '+' : '−';
+  const sign = SIGNS[problem.op];
   $('sum').innerHTML = `${part('a')}<span>${sign}</span>${part('b')}<span>=</span>${part('result')}`;
   $('sum').classList.toggle('long', `${problem.a}${problem.b}${problem.result}`.length > 4);
 }
@@ -118,9 +119,12 @@ function blocks(n, second = false, crossed = 0) {
 function showHint() {
   const { a, b, op, result, missing } = problem;
   let html;
-  if (op === '-' && a <= 20) html = blocks(a, false, b);
+  if (op === '*') {
+    // Rows of dots: 6 x 7 is six rows of seven.
+    html = `<span class="dots array${result > 50 ? ' small' : ''}" style="grid-template-columns: repeat(${b}, 1fr)">${'<i></i>'.repeat(result)}</span>`;
+  } else if (op === '-' && a <= 20) html = blocks(a, false, b);
   else if (missing === 'b') html = `${blocks(a)}<span>+</span><span>❓</span><span>=</span>${blocks(result, true)}`;
-  else html = `${blocks(a)}<span>${op === '+' ? '+' : '−'}</span>${blocks(b, true)}`;
+  else html = `${blocks(a)}<span>${SIGNS[op]}</span>${blocks(b, true)}`;
   $('hint').innerHTML = html;
   $('hint').hidden = false;
 }
@@ -150,9 +154,15 @@ function check() {
 
 function food(amount) {
   const el = document.createElement('div');
-  el.className = amount === 10 ? 'food crate fresh' : 'food fresh';
+  el.className = amount > 1 ? 'food crate fresh' : 'food fresh';
   el.dataset.amount = amount;
-  el.innerHTML = amount === 10 ? '<span>🍎</span>'.repeat(10) : '🍎';
+  if (amount > 1) {
+    // A stack: its apples in two rows, with the number on a label.
+    el.style.gridTemplateColumns = `repeat(${Math.ceil(amount / 2)}, 1fr)`;
+    el.innerHTML = `${'<span>🍎</span>'.repeat(amount)}<b>${amount}</b>`;
+  } else {
+    el.textContent = '🍎';
+  }
   el.addEventListener('pointerdown', grab);
   return el;
 }
@@ -163,9 +173,10 @@ function startFeeding() {
   sound.ding();
   renderSum(true);
   $('hint').hidden = true;
-  const { crates, apples } = supply(feeding.target);
+  const group = groupSize(problem);
+  const { crates, apples } = supply(feeding.target, group);
   tray.replaceChildren(
-    ...Array.from({ length: crates }, () => food(10)),
+    ...Array.from({ length: crates }, () => food(group)),
     ...Array.from({ length: apples }, () => food(1)),
   );
   $('want').textContent = `${feeding.target} 🍎`;

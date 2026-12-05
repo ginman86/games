@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_LEVEL, makeProblem, Progress, Feeding, supply } from './game.js';
+import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './game.js';
 
 // A repeatable stand-in for Math.random.
 function seeded(seed) {
@@ -19,7 +19,7 @@ function many(level, check) {
 test('every problem is a true sum with a whole answer of at least 1', () => {
   for (let level = 1; level <= MAX_LEVEL; level++) {
     many(level, (p) => {
-      const result = p.op === '+' ? p.a + p.b : p.a - p.b;
+      const result = { '+': p.a + p.b, '-': p.a - p.b, '*': p.a * p.b }[p.op];
       assert.equal(result, p.result, JSON.stringify(p));
       assert.equal(p.answer, p[p.missing], JSON.stringify(p));
       assert.ok(Number.isInteger(p.answer) && p.answer >= 1, JSON.stringify(p));
@@ -71,7 +71,7 @@ test('level 5 adds and subtracts within 100, with answers above 20', () => {
 
 test('a level outside the range is treated as the nearest real level', () => {
   assert.equal(makeProblem(0, seeded(1)).op, '+');
-  assert.ok(makeProblem(99, seeded(1)).answer > 20);
+  assert.equal(makeProblem(99, seeded(1)).op, '*');
 });
 
 test('three first-try answers in a row move up a level', () => {
@@ -145,4 +145,43 @@ test('up to 20 the tray is single apples with a few spare', () => {
 test('above 20 the tray has crates of ten, one spare, and a dozen apples', () => {
   assert.deepEqual(supply(34), { crates: 4, apples: 12 });
   assert.deepEqual(supply(21), { crates: 3, apples: 12 });
+});
+
+test('level 6 multiplies by 2, 5 or 10', () => {
+  many(6, (p) => {
+    assert.equal(p.op, '*');
+    assert.equal(p.missing, 'result');
+    assert.ok([2, 5, 10].includes(p.a) || [2, 5, 10].includes(p.b), JSON.stringify(p));
+    assert.ok(p.a <= 10 && p.b <= 10);
+  });
+});
+
+test('level 7 covers the times tables from 2 to 10', () => {
+  const seen = new Set();
+  many(7, (p) => {
+    assert.equal(p.op, '*');
+    assert.ok(p.a >= 2 && p.a <= 10 && p.b >= 2 && p.b <= 10, JSON.stringify(p));
+    seen.add(p.a);
+  });
+  assert.equal(seen.size, 9);
+});
+
+test('level 8 uses the 11 and 12 times tables', () => {
+  many(8, (p) => {
+    assert.equal(p.op, '*');
+    assert.ok(p.a >= 11 || p.b >= 11, JSON.stringify(p));
+    assert.ok(p.a >= 2 && p.b >= 2 && p.a <= 12 && p.b <= 12, JSON.stringify(p));
+  });
+});
+
+test('a times sum is fed in stacks the size of its second number', () => {
+  assert.equal(groupSize({ a: 6, b: 7, op: '*' }), 7);
+  assert.equal(groupSize({ a: 30, b: 7, op: '+' }), 10);
+  assert.equal(groupSize({ a: 9, b: 1, op: '*' }), 10, 'a stack of one is just an apple');
+});
+
+test('a big meal has enough stacks of the given size, and one spare', () => {
+  assert.deepEqual(supply(42, 7), { crates: 7, apples: 12 });
+  assert.deepEqual(supply(144, 12), { crates: 13, apples: 12 });
+  assert.deepEqual(supply(12, 6), { crates: 0, apples: 15 });
 });
