@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Word Builder</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: linear-gradient(170deg, #ffe7a8, #ffd3b0 55%, #f9b8c4);
+    font-family: "Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    font-weight: 800; color: #1b2a4a;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  /* No pinching, double-tap zooming or scrolling anywhere in the game. */
+  * { touch-action: none; }
+  button { font: inherit; color: inherit; }
+
+  #top {
+    position: absolute; top: 0; left: 0; right: 0; height: 10vh; padding: 0 2vw;
+    padding-top: env(safe-area-inset-top);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: min(5vw, 6vh);
+  }
+  #home { text-decoration: none; }
+  #nav { display: flex; align-items: center; gap: 2.5vw; }
+  #who { display: flex; align-items: center; gap: 1vw; font-size: 0.6em; max-width: 26vw; overflow: hidden; white-space: nowrap; }
+  .avatar {
+    flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; border: 0.12em solid #fff; box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.3); line-height: 1;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  #music { border: 0; background: none; padding: 0; font-size: inherit; line-height: 1; cursor: pointer; }
+  #stars.bump { animation: bump 0.5s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.5); } }
+  #level { display: flex; align-items: center; gap: 1vw; opacity: 0.55; font-size: min(3vw, 3.6vh); }
+  #level button {
+    width: min(6vw, 7vh); height: min(6vw, 7vh); border-radius: 50%; border: 0; padding: 0;
+    background: rgba(255, 255, 255, 0.7); cursor: pointer;
+  }
+
+  #game {
+    position: absolute; inset: 10vh 0 0 0; padding: 0 2vw 2.5vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1vh;
+  }
+
+  /* The picture */
+  #picture {
+    flex: 1 1 0; min-height: 0; border: 0; background: none; padding: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: min(30vw, 30vh); line-height: 1.1;
+    filter: drop-shadow(0 1vh 1vh rgba(0, 0, 0, 0.2));
+  }
+  #picture:active { transform: scale(0.95); }
+  #picture.cheer { animation: cheer 0.5s ease-in-out infinite; }
+  @keyframes cheer { 50% { transform: translateY(-6%) rotate(5deg); } }
+
+  /* The word being built, and the tiles to build it from */
+  #slots, #tiles { flex: none; display: flex; justify-content: center; gap: min(1.6vw, 2vh); }
+  #tiles {
+    min-height: calc(min(13vw, 17vh) + 4vmin); padding: 2vmin 3vmin; border-radius: 4vmin;
+    background: rgba(255, 255, 255, 0.5);
+  }
+  .slot, .tile {
+    width: min(13vw, 17vh); height: min(13vw, 17vh); border-radius: 22%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: min(8.4vw, 11vh); line-height: 1;
+  }
+  .slot.wide, .tile.wide { width: min(18vw, 23vh); }
+  .slot { border: 0.7vmin dashed rgba(27, 42, 74, 0.45); color: rgba(27, 42, 74, 0.22); background: rgba(255, 255, 255, 0.35); }
+  .slot.over { border-color: #1b2a4a; background: rgba(255, 255, 255, 0.8); }
+  .slot.full { border-style: solid; border-color: #2e9e4f; background: #fff; color: #1b2a4a; cursor: pointer; animation: fresh 0.25s ease-out; }
+  .slot.lit { background: #ffe14d; border-color: #e0a800; transform: translateY(-8%) scale(1.12); transition: transform 0.15s, background 0.15s; }
+  .tile {
+    color: #fff; background: #2b7de9; box-shadow: 0 0.9vh 0 #1a56a8; cursor: grab; position: relative;
+    text-shadow: 0 0.04em 0.06em rgba(0, 0, 0, 0.3);
+  }
+  .tile.vowel { background: #f0603c; box-shadow: 0 0.9vh 0 #b23a1e; }
+  .tile.held { z-index: 5; cursor: grabbing; box-shadow: 0 2vh 2vh rgba(0, 0, 0, 0.3); }
+  .tile.back { transition: transform 0.3s ease-out; }
+  .tile.gone { visibility: hidden; pointer-events: none; }
+  .tile.fresh { animation: fresh 0.3s ease-out; }
+  .tile.no { animation: shake 0.45s; }
+  @keyframes fresh { from { transform: scale(0); } }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-8%) rotate(-5deg); }
+    40%, 80% { transform: translateX(8%) rotate(5deg); }
+  }
+
+  #fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #fx span { position: absolute; top: 0; font-size: 6vmin; line-height: 1; }
+
+  @media (orientation: portrait) {
+    #picture { font-size: min(44vw, 26vh); }
+    .slot, .tile { width: min(15vw, 10vh); height: min(15vw, 10vh); font-size: min(9.6vw, 6.4vh); }
+    .slot.wide, .tile.wide { width: min(21vw, 14vh); }
+    #tiles { flex-wrap: wrap; min-height: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #picture.cheer { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="top">
+    <div id="nav">
+      <a id="home" href="../" aria-label="All games">🏠</a>
+      <button id="music" aria-label="Music" aria-pressed="true">🎵</button>
+      <span id="who"></span>
+    </div>
+    <div id="stars" aria-label="Stars">⭐ <span id="starCount">0</span></div>
+    <div id="level" role="group" aria-label="Level">
+      <button id="easier" aria-label="Easier">−</button>
+      <span>Level <span id="levelNow">1</span></span>
+      <button id="harder" aria-label="Harder">+</button>
+    </div>
+  </div>
+  <div id="game">
+    <button id="picture" aria-label="Say the word"></button>
+    <div id="slots" aria-label="The word"></div>
+    <div id="tiles" aria-label="Letters"></div>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>

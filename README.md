@@ -3,6 +3,7 @@
 A small library of games for young children. Each one is a plain web page in its own folder, with no build step and nothing to install.
 
 - **[Word Mirror](word-mirror/)**: shows you on the webcam and spells the words you say. For a child learning letters and sounds.
+- **[Word Builder](word-builder/)**: spelling with letter tiles. Each tile makes its sound as it lands, and the finished word is sounded out. For a child starting to read.
 - **[Monster Feeder](monster-feeder/)**: a maths game for two. One child works out the sum; the other feeds the monster that many apples. Made for an iPad.
 - **[Monster Picnic](monster-picnic/)**: division as fair sharing. Apples are dealt out between the monsters, then you say how many each one got. Later levels have leftovers. Made for an iPad.
 - **[Shopkeeper](shopkeeper/)**: a shop game for two. One child fills a basket; the other adds up the prices, takes the coins and makes change. Made for an iPad.
