@@ -136,9 +136,12 @@
     background: linear-gradient(#3a2a55, #5b4480); visibility: hidden;
   }
   #door.up { visibility: visible; animation: build 0.5s ease-out; transform-origin: 50% 100%; }
+  /* The felt frame goes round the outside of the opening. Only its straight
+     parts stretch, so the corners look right at every height. */
   #door::before {
-    content: ""; position: absolute; inset: calc(var(--b) * -0.4) calc(var(--b) * -0.4) 0;
-    border: calc(var(--b) * 0.4) solid #a8683a; border-bottom: 0; border-radius: calc(var(--b) * 0.5) calc(var(--b) * 0.5) 0 0;
+    content: ""; position: absolute; inset: calc(var(--b) * -0.45) calc(var(--b) * -0.45) 0;
+    border: solid transparent; border-width: calc(var(--b) * 0.45) calc(var(--b) * 0.45) 0;
+    border-image: url("art/door.webp?v=1") 69 68 0 stretch;
   }
   #door .tag { bottom: calc(var(--floor) * -1); background: #dcf7e2; color: #1e7a3a; }
 

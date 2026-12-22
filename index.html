@@ -52,10 +52,10 @@
   /* Games */
   #games { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.4vmin; }
   .game {
-    position: relative; width: min(16.5vw, 34vh); min-width: 120px; aspect-ratio: 1; border-radius: 12%;
+    position: relative; width: min(14vw, 34vh); min-width: 110px; aspect-ratio: 1; border-radius: 12%;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     text-decoration: none; color: #1b2a4a; text-align: center;
-    font-size: min(2.1vw, 4vh); line-height: 1.1;
+    font-size: min(1.8vw, 4vh); line-height: 1.1;
     box-shadow: 0 1.2vh 0 rgba(0, 0, 0, 0.3), 0 3vh 5vh rgba(0, 0, 0, 0.35);
   }
   .game:active { transform: translateY(0.8vh); }
@@ -74,8 +74,9 @@
   .shop { background: #ffb59e; }
   .picnic { background: #9fd8ff; }
   .builder { background: #ffd9a0; }
+  .towers { background: #c9b8ff; }
   @media (orientation: portrait) {
-    .game { width: min(40vw, 22vh); font-size: min(4.6vw, 2.6vh); }
+    .game { width: min(28vw, 22vh); font-size: min(3.5vw, 2.6vh); }
     .player { width: min(26vw, 13vh); font-size: min(4vw, 2.2vh); }
     .avatar { width: min(20vw, 10vh); height: min(20vw, 10vh); font-size: min(12vw, 6vh); }
     #edit { font-size: min(4vw, 2.2vh); }
@@ -123,6 +124,7 @@
     <a class="game builder" data-game="word-builder" href="word-builder/"><img class="cover" src="art/cover-builder.webp" alt="" draggable="false"><span class="label">Word Builder</span></a>
     <a class="game monster" data-game="monster-feeder" href="monster-feeder/"><img class="cover" src="art/cover-feeder.webp" alt="" draggable="false"><span class="label">Monster Feeder</span></a>
     <a class="game picnic" data-game="monster-picnic" href="monster-picnic/"><img class="cover" src="art/cover-picnic.webp" alt="" draggable="false"><span class="label">Monster Picnic</span></a>
+    <a class="game towers" data-game="monster-towers" href="monster-towers/"><img class="cover" src="art/cover-towers.webp" alt="" draggable="false"><span class="label">Monster Towers</span></a>
     <a class="game shop" data-game="shopkeeper" href="shopkeeper/"><img class="cover" src="art/cover-shop.webp" alt="" draggable="false"><span class="label">Shopkeeper</span></a>
   </div>
 
@@ -156,6 +158,6 @@
       <p id="note">Pictures and names stay on this device. Nothing is sent anywhere.</p>
     </form>
   </dialog>
-  <script type="module" src="home.js?v=3"></script>
+  <script type="module" src="home.js?v=4"></script>
 </body>
 </html>

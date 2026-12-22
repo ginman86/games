@@ -90,6 +90,13 @@ test('the first player takes over the stars earned before there were players', (
   assert.deepEqual(p.progress('monster-feeder'), {}, 'the second player starts fresh');
 });
 
+test('stars earned as a guest in Monster Towers go to the first player too', () => {
+  const profiles = new Profiles(memoryStorage());
+  profiles.saveProgress('monster-towers', { level: 2, stars: 3 });
+  profiles.add({ name: 'Sam', age: 8 });
+  assert.deepEqual(profiles.progress('monster-towers'), { level: 2, stars: 3 });
+});
+
 test('a player can be changed, reset and removed', () => {
   const p = make();
   const sam = p.add({ name: 'Sam', age: 6 });

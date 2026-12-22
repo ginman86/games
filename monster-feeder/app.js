@@ -5,7 +5,7 @@ import { MAX_LEVEL, makeProblem, Progress, Feeding, supply, groupSize } from './
 import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
-import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=1';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=2';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
 import { say, onSpeech, voiceState } from '../shared/voice.js?v=1';
