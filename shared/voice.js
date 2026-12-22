@@ -6,7 +6,7 @@
 // so games register a function here to wake their sound up again.
 
 import { audio } from './audio.js?v=1';
-import { LINES, clipName, clipsFor } from './lines.js?v=1';
+import { LINES, clipName, clipsFor } from './lines.js?v=2';
 
 const GAP_S = 0.12; // between one recording and the next
 const wakers = new Set();

@@ -3,10 +3,10 @@
 
 import { MAX_LEVEL, makeProblem, Picnic } from './picnic.js?v=2';
 import { Progress } from '../shared/progress.js?v=1';
-import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=2';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=3';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech, voiceState, loadVoice } from '../shared/voice.js?v=2';
+import { say, onSpeech, voiceState, loadVoice } from '../shared/voice.js?v=3';
 import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';

@@ -7,6 +7,7 @@ A small library of games for young children. Each one is a plain web page in its
 - **[Monster Feeder](monster-feeder/)**: a maths game for two. One child works out the sum; the other feeds the monster that many apples. Made for an iPad.
 - **[Monster Picnic](monster-picnic/)**: division as fair sharing. Apples are dealt out between the monsters, then you say how many each one got. Later levels have leftovers. Made for an iPad.
 - **[Monster Towers](monster-towers/)**: averages by levelling towers of blocks, then seeing who fits through the door. Made for an iPad.
+- **[Pizza Party](pizza-party/)**: fractions as fair sharing. Choose how to cut the pizzas, share out the slices, then say how much each monster got. Made for an iPad.
 - **[Shopkeeper](shopkeeper/)**: a shop game for two. One child fills a basket; the other adds up the prices, takes the coins and makes change. Made for an iPad.
 
 ## Players
@@ -17,7 +18,7 @@ The home page lets each child make a player with a name, an age and a picture ta
 
 Everything is kept in the browser on that device (local storage). Nothing is sent anywhere, and there is no way to move players between devices. Safari can clear this storage for a site that has not been opened for a while; adding the page to the Home Screen makes that much less likely.
 
-The players' names are also passed to Word Mirror as special names. Age only sets the level a player starts on (Monster Towers always starts on level 1).
+The players' names are also passed to Word Mirror as special names. Age only sets the level a player starts on (Monster Towers and Pizza Party always start on level 1).
 
 ## Running it locally
 
@@ -25,7 +26,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 Tests: `node --test`. Code used by more than one game is in `shared/`.
 
-Monster Picnic and Monster Towers speak with a recorded voice: the lines are listed in `shared/lines.js` and kept in `shared/voice/`. Anything not recorded, and the other games, use the device's own voice.
+Monster Picnic, Monster Towers and Pizza Party speak with a recorded voice: the lines are listed in `shared/lines.js` and kept in `shared/voice/`. Anything not recorded, and the other games, use the device's own voice.
 
 The maths games play quiet background music from `shared/music/`. The 🎵 button at the top left turns it off, and the choice is remembered.
 

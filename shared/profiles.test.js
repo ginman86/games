@@ -97,6 +97,13 @@ test('stars earned as a guest in Monster Towers go to the first player too', () 
   assert.deepEqual(profiles.progress('monster-towers'), { level: 2, stars: 3 });
 });
 
+test('stars earned as a guest in Pizza Party go to the first player too', () => {
+  const profiles = new Profiles(memoryStorage());
+  profiles.saveProgress('pizza-party', { level: 3, stars: 7 });
+  profiles.add({ name: 'Sam', age: 8 });
+  assert.deepEqual(profiles.progress('pizza-party'), { level: 3, stars: 7 });
+});
+
 test('a player can be changed, reset and removed', () => {
   const p = make();
   const sam = p.add({ name: 'Sam', age: 6 });

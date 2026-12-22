@@ -13,6 +13,17 @@ export const LINES = {
     'The monsters want those!', 'Not fair!', 'That is fair!', 'How many each?', 'How many each, and how many for the dog?',
     'Count one plate.', "Count the dog's bowl.", ...count(1, 10, (n) => `${n} each!`), 'Yum yum!', 'Level up!',
   ],
+  'pizza-party': [
+    'Which gives a bigger slice?', 'How will you cut the pizza?', 'Share out the whole ones first!', 'Now cut what is left!',
+    'Share them out!', "It won't share out evenly!", 'Try another cut.', 'Not the same yet!', 'Move a slice.', 'How much did each one get?',
+    'How many slices make a whole pizza?', 'Count the slices on one plate.', 'Count the whole pizzas.', 'Fewer monsters, bigger slices!',
+    'Level up!',
+    ...[
+      'one half', 'one third', 'one quarter', 'one fifth', 'one sixth', 'one eighth', 'two thirds', 'two fifths', 'three quarters',
+      'three fifths', 'four fifths', 'one and a half', 'one and a third', 'two and a half', 'one and two thirds', 'one and a quarter',
+      'three and a half', 'two and a third', 'one and three quarters',
+    ].map((share) => `Everyone gets ${share}!`),
+  ],
 };
 
 // The file a line is kept in, without its ending.

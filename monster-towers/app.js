@@ -3,10 +3,10 @@
 
 import { MAX_LEVEL, MAX_HEIGHT, makeProblem, sameHeights, Towers, fits, doorOrder, judgeGuess } from './towers.js?v=1';
 import { Progress } from '../shared/progress.js?v=1';
-import { Profiles, deviceStorage } from '../shared/profiles.js?v=2';
+import { Profiles, deviceStorage } from '../shared/profiles.js?v=3';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, hush, onSpeech, loadVoice } from '../shared/voice.js?v=2';
+import { say, hush, onSpeech, loadVoice } from '../shared/voice.js?v=3';
 import * as sound from '../shared/sound.js?v=1';
 import { wake } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
