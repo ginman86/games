@@ -59,6 +59,8 @@
   #bubble.shake { animation: shake 0.45s; }
   #say { display: flex; align-items: center; gap: 0.35em; font-size: min(4.6vw, 6vh); line-height: 1.1; white-space: nowrap; }
   #say small { font-size: 0.62em; color: #1e7a3a; display: flex; align-items: center; gap: 0.3em; margin-left: 0.8em; }
+  #say .two { display: flex; flex-direction: column; align-items: center; font-size: 0.8em; }
+  #say .two span + span { font-size: 0.7em; color: #2b56d9; }
   #say .and { font-size: 0.6em; }
   #say .share { display: inline-flex; align-items: center; gap: 0.12em; color: #1e7a3a; }
   .frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72em; line-height: 1.12; }
@@ -180,7 +182,7 @@
     </div>
     <div id="controls">
       <div id="cuts" role="group" aria-label="How many slices"></div>
-      <button id="again">✂️ Try another cut</button>
+      <button id="again">✂️ Cut again</button>
       <div id="pad" role="group" aria-label="Numbers">
         <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
         <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>

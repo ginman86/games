@@ -4,7 +4,7 @@ Fractions as fair sharing: what happens when there is not a whole pizza each?
 
 1. The bubble says how many pizzas and how many monsters, for example 3 pizzas for 4 monsters.
 2. Choose how many slices to cut each pizza into: 2, 3, 4, 5, 6 or 8.
-3. Share the slices out. Tap a pizza to give every monster one, or drag a slice to one monster. Tap a slice on a plate to put it back.
+3. Share the slices out. Tap a pizza to give every monster one (or, if too few are left, to give one to whoever has fewest), or drag a slice to one monster. Tap a slice on a plate to put it back.
 4. When it is fair, type how much each one got: the top number, then the bottom number.
 5. The sum is shown (`3 ÷ 4 = 3/4`), and there is a star.
 

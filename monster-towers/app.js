@@ -442,7 +442,7 @@ function party(lasts = NEXT_ROUND_MS) {
   scene.classList.add('party');
   confetti();
   sound.fanfare();
-  if (levelUp) setTimeout(() => phase === 'party' && say('Level up!'), 1900);
+  if (levelUp) setTimeout(() => phase === 'party' && say('Level up!'), 2300);
   timer = setTimeout(() => newRound(), lasts);
 }
 

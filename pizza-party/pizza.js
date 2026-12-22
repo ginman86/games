@@ -123,6 +123,15 @@ export class Party {
     return true;
   }
 
+  // Gives a slice to whoever has fewest, to even things up. Not when everyone
+  // has the same, or leftovers would seem to share out.
+  dealOne(k) {
+    const least = Math.min(...this.plates);
+    const from = [k, ...this.table.keys()].find((p) => this.table[p]?.includes(true));
+    if (from === undefined || this.plates.every((n) => n === least)) return false;
+    return this.give(from, this.table[from].indexOf(true), this.plates.indexOf(least));
+  }
+
   // Puts a slice from a plate back on the table.
   takeBack(i) {
     if (!this.plates[i]) return false;

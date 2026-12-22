@@ -119,6 +119,23 @@ test('all dealt but unequal is uneven, and moving a slice puts it right', () => 
   assert.equal(party.status, 'fair');
 });
 
+test('when too few are left for a round, a slice goes to whoever has fewest', () => {
+  const party = new Party({ pizzas: 1, monsters: 4, toCut: 1, whole: 0, top: 1, bottom: 4 });
+  party.cutInto(4);
+  party.give(0, 0, 2);
+  assert.equal(party.dealRound(0), false);
+  for (let i = 0; i < 3; i++) assert.equal(party.dealOne(0), true);
+  assert.equal(party.status, 'fair');
+  assert.equal(party.dealOne(0), false, 'none left');
+});
+
+test('leftovers are not handed out when everyone has the same', () => {
+  const party = new Party(threeForFour);
+  party.cutInto(2);
+  party.dealRound(0);
+  assert.equal(party.dealOne(0), false);
+});
+
 test('slices are never lost or made up', () => {
   const party = new Party(threeForFour);
   party.cutInto(4);

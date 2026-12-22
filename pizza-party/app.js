@@ -17,6 +17,7 @@ const guests = $('guests');
 
 const STORE = 'pizza-party';
 const MONSTERS = 8; // pictures shared with Monster Feeder
+const DOUBLE_TAP_MS = 400; // the scissors sit where the cut buttons were, so a second tap is ignored
 const TAP_PX = 10; // a finger that moves less than this was a tap
 const NEXT_ROUND_MS = 4200;
 const COMPARE_MS = 2600; // extra time to look at the two slices
@@ -46,6 +47,7 @@ let showCuts = false; // whether a whole pizza is on show as a hint
 let drag = null; // the slice being dragged; only one at a time
 let firstTry = true;
 let timer = 0;
+let swappedAt = -DOUBLE_TAP_MS; // when the buttons along the bottom last changed
 
 function replay(el, name) {
   el.classList.remove(name);
@@ -116,7 +118,7 @@ function renderBubble() {
   const wholeOnes = problem.whole ? '<span class="and">and</span>' : '';
   let html;
   if (phase === 'ask') html = 'Which gives a bigger slice?';
-  else if (phase === 'wholes') html = `${many(problem.pizzas, 'pizza')} for ${many(problem.monsters, 'monster')}`;
+  else if (phase === 'wholes') html = `<span class="two"><span>${many(problem.pizzas, 'pizza')} for ${many(problem.monsters, 'monster')}</span><span>Share out the whole ones first!</span></span>`;
   else if (phase === 'cut') html = problem.whole ? `${many(party.pizzasLeft, 'pizza')} left for ${many(problem.monsters, 'monster')}` : `${many(problem.pizzas, 'pizza')} for ${many(problem.monsters, 'monster')}`;
   else if (phase === 'deal') html = note || 'Share them out!';
   else if (phase === 'answer') html = `<span>Each one got</span>${problem.whole ? box('whole') + wholeOnes : ''}${fraction(box('top'), box('bottom'))}`;
@@ -173,6 +175,7 @@ table.addEventListener('click', (e) => {
 
 function startCut() {
   phase = 'cut';
+  swappedAt = performance.now();
   note = '';
   render();
   say(problem.whole ? 'Now cut what is left!' : 'How will you cut the pizza?');
@@ -187,18 +190,23 @@ for (const cut of CUTS) {
   $('cuts').append(b);
 }
 
+const tooSoon = () => performance.now() - swappedAt < DOUBLE_TAP_MS;
+
 $('cuts').addEventListener('click', (e) => {
+  if (tooSoon()) return;
   const cut = Number(e.target.closest('button')?.dataset.cut);
   if (phase !== 'cut' || !party.cutInto(cut)) return;
   phase = 'deal';
+  swappedAt = performance.now();
   sound.chomp();
   say('Share them out!');
   react();
 });
 
 $('again').addEventListener('click', () => {
-  if (phase !== 'deal') return;
+  if (phase !== 'deal' || tooSoon()) return;
   drag = null;
+  for (const g of guests.children) g.classList.remove('target');
   party.together();
   sound.spit();
   startCut();
@@ -213,7 +221,9 @@ function react() {
   render();
   if (party.status === 'fair') return startAnswer();
   if (note && note !== before) say(party.status === 'wont' ? `${note} Try another cut.` : `${note} Move a slice.`);
-  $('again').classList.toggle('look', party.status === 'wont');
+  const wont = party.status === 'wont';
+  $('again').classList.toggle('look', wont);
+  $('again').textContent = wont ? '✂️ Try another cut' : '✂️ Cut again';
 }
 
 function guestAt(x, y) {
@@ -225,12 +235,13 @@ function guestAt(x, y) {
 }
 
 table.addEventListener('pointerdown', (e) => {
-  const el = e.target.closest('.slice');
-  if (!el || drag || phase !== 'deal') return;
+  // A tap counts anywhere on a pizza, even where slices have gone.
+  const pizza = e.target.closest('.pizza');
+  if (!pizza || drag || phase !== 'deal') return;
   e.preventDefault();
-  const pizza = el.closest('.pizza');
+  const el = e.target.closest('.slice');
   const r = pizza.getBoundingClientRect();
-  const s = Number(el.dataset.s);
+  const s = Number(el?.dataset.s);
   const mid = ((s + 0.5) / party.cut) * 2 * Math.PI;
   drag = {
     id: e.pointerId, el, s, k: Number(pizza.dataset.k), x: e.clientX, y: e.clientY, far: false,
@@ -242,6 +253,7 @@ document.addEventListener('pointermove', (e) => {
   if (e.pointerId !== drag?.id) return;
   if (!drag.far && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < TAP_PX) return;
   drag.far = true;
+  if (!drag.el) return;
   drag.el.classList.add('held');
   drag.el.style.transform = `translate(${e.clientX - drag.midX}px, ${e.clientY - drag.midY}px)`;
   const over = guestAt(e.clientX, e.clientY);
@@ -254,7 +266,7 @@ function letGo(e) {
   drag = null;
   for (const g of guests.children) g.classList.remove('target');
   let done = false;
-  if (e.type === 'pointerup') done = far ? party.give(k, s, guestAt(e.clientX, e.clientY)) : party.dealRound(k);
+  if (e.type === 'pointerup') done = far ? party.give(k, s, guestAt(e.clientX, e.clientY)) : party.dealRound(k) || party.dealOne(k);
   if (!done) return render(); // puts the slice back
   sound.pop();
   react();

@@ -45,9 +45,9 @@ function playClips(text) {
     at += sound.duration + GAP_S;
     return source;
   });
-  const last = playing.at(-1);
-  last.onended = () => {
-    if (playing.at(-1) === last) playing = [];
+  const mine = playing;
+  mine[mine.length - 1].onended = () => {
+    if (playing === mine) playing = [];
   };
   return true;
 }
@@ -88,7 +88,12 @@ export function say(text, pitch = 1.2) {
   const synth = window.speechSynthesis;
   const talking = synth?.speaking || synth?.pending;
   hush();
-  if (playClips(text) || !synth) return;
+  try {
+    if (playClips(text)) return;
+  } catch {
+    hush(); // speech must never stop a game: use the other voice
+  }
+  if (!synth) return;
   const speak = () => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
