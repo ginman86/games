@@ -25,6 +25,8 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 Tests: `node --test`. Code used by more than one game is in `shared/`.
 
+Monster Picnic and Monster Towers speak with a recorded voice: the lines are listed in `shared/lines.js` and kept in `shared/voice/`. Anything not recorded, and the other games, use the device's own voice.
+
 The maths games play quiet background music from `shared/music/`. The 🎵 button at the top left turns it off, and the choice is remembered.
 
 When changing a game's scripts, raise the `?v=` number wherever it appears in that game's folder so browsers do not mix old and new files.

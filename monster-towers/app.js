@@ -6,7 +6,7 @@ import { Progress } from '../shared/progress.js?v=1';
 import { Profiles, deviceStorage } from '../shared/profiles.js?v=2';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech } from '../shared/voice.js?v=1';
+import { say, hush, onSpeech, loadVoice } from '../shared/voice.js?v=2';
 import * as sound from '../shared/sound.js?v=1';
 import { wake } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
@@ -395,12 +395,13 @@ async function openDoor() {
 function skipDoor() {
   // All in one go, so that one part cannot cut off the other.
   say(levelUp ? `${lesson()} Level up!` : lesson());
+  const long = levelUp;
   levelUp = false;
   guess = 0;
   towers = new Towers(problem.heights);
   render();
   setDoor(true);
-  party();
+  party(long ? NEXT_ROUND_MS + 1400 : NEXT_ROUND_MS); // time to finish speaking
 }
 
 // ---- Rounds ----
@@ -433,7 +434,7 @@ function stopDoor() {
   }
 }
 
-function party() {
+function party(lasts = NEXT_ROUND_MS) {
   stopDoor();
   phase = 'party';
   renderSum();
@@ -442,7 +443,7 @@ function party() {
   confetti();
   sound.fanfare();
   if (levelUp) setTimeout(() => phase === 'party' && say('Level up!'), 1900);
-  timer = setTimeout(() => newRound(), NEXT_ROUND_MS);
+  timer = setTimeout(() => newRound(), lasts);
 }
 
 function renderTop() {
@@ -483,6 +484,7 @@ function newRound(given = null) {
 function stepLevel(by) {
   progress.setLevel(progress.level + by);
   save();
+  hush();
   newRound();
 }
 
@@ -508,6 +510,7 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 
 setUpMusic($('music'), ['../shared/music/wander.mp3', '../shared/music/town.mp3']);
 onSpeech(wake);
+loadVoice(STORE);
 
 if (new URLSearchParams(location.search).has('debug')) {
   // For testing: add ?debug to the address, then window.__towers.start(1, [6, 4, 2]).

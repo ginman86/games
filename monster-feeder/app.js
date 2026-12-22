@@ -8,7 +8,7 @@ import '../shared/nozoom.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=2';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech, voiceState } from '../shared/voice.js?v=1';
+import { say, onSpeech, voiceState } from '../shared/voice.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');

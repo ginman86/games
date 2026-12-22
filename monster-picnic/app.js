@@ -6,7 +6,7 @@ import { Progress } from '../shared/progress.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=2';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech, voiceState } from '../shared/voice.js?v=1';
+import { say, onSpeech, voiceState, loadVoice } from '../shared/voice.js?v=2';
 import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
@@ -345,6 +345,7 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 
 const music = setUpMusic($('music'), ['../shared/music/wander.mp3', '../shared/music/town.mp3']);
 onSpeech(wake);
+loadVoice(STORE);
 
 if (new URLSearchParams(location.search).has('debug')) {
   // A small readout for tracking down sound problems: add ?debug to the address.
