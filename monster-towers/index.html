@@ -66,14 +66,14 @@
   }
   #sum .box.active { border-color: #2b56d9; background: #eef3ff; }
   #sum .box.right { border-style: solid; border-color: #2e9e4f; background: #dcf7e2; color: #1e7a3a; }
-  #fact { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.6em; font-size: min(3.3vw, 4.4vh); line-height: 1.15; color: #1e7a3a; }
+  #fact { font-size: min(2.9vw, 3.7vh); line-height: 1.2; white-space: nowrap; }
+  #fact div { display: flex; justify-content: center; gap: 1.6em; color: #1e7a3a; }
 
   /* The towers and the door. Everything is measured in blocks: --b is the
-     height of one. A head, ten blocks and a name tag fit from top to bottom;
-     five towers and the door fit from side to side. */
-  #stage { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; }
+     height of one, which app.js works out from the room there is. */
+  #stage { flex: 1 1 0; min-height: 0; width: 100%; }
   #scene {
-    --b: min(100cqh / 13.6, 100cqw / 17.2);
+    --b: 30px;
     --head: calc(var(--b) * 2.3);
     --floor: calc(var(--b) * 1.1);
     position: relative; width: max-content; height: 100%; margin: 0 auto; display: flex; align-items: flex-end; gap: calc(var(--b) * 0.7);
@@ -179,7 +179,7 @@
     #bubble { height: min(14vw, 8vh); }
     #sum { font-size: min(6.5vw, 5vh); }
     #sum.long { font-size: min(4.6vw, 4vh); }
-    #fact { font-size: min(4.2vw, 3vh); }
+    #fact { font-size: min(3.6vw, 2.7vh); }
     #pad { grid-template-columns: repeat(6, 1fr); }
     #pad button { width: min(14vw, 7vh); height: min(14vw, 7vh); font-size: min(8vw, 4.2vh); }
   }

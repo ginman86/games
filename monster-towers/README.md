@@ -5,8 +5,8 @@ A game about averages: how tall would everyone be if it were shared out evenly?
 1. Each monster sits on a tower of blocks. The number underneath is how tall it really is, and does not change.
 2. Make the towers all the same. Drag a block from one tower to another, or tap a tower to send its top block to the shortest one.
 3. When they are level, type how tall they are. That is the average.
-4. A door that tall appears and the towers spring back. Monsters up to the average walk through; taller ones bonk. Then they duck, so nobody is left out. Tap to skip this part.
-5. The sum is shown (`6 + 4 + 2 = 12`, `12 ÷ 3 = 4`), and there is a star.
+4. A door that tall appears and the towers spring back. Monsters up to the average walk through; taller ones bonk. Then they duck, so nobody is left out. Tap to skip this part. The star is earned as soon as the answer is right.
+5. "The average is 4. Not everybody fits!" is shown with the sum (`6 + 4 + 2 = 12`, `12 ÷ 3 = 4`).
 
 The average is always a whole number, and somebody is always too tall for the door.
 

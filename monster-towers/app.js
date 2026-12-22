@@ -46,6 +46,8 @@ let drag = null; // the block being dragged; only one at a time
 let guess = 0; // where the line is, or 0 on levels without one
 let sliding = null; // the finger moving the line
 let firstTry = true;
+let levelUp = false; // whether this round's answer moved up a level
+let told = false; // whether the end of the round is on show
 let timer = 0;
 let show = 0; // raised to stop a door scene that is still running
 
@@ -84,6 +86,8 @@ function render(to = -1) {
   });
 }
 
+const lesson = () => `The average is ${problem.average}. Not everybody fits!`;
+
 function renderSum() {
   const typing = phase === 'answer';
   const box = phase === 'door' || phase === 'party' ? `<span class="box right">${problem.average}</span>` : `<span class="box${typing ? ' active' : ''}">${(typing && entry) || '&nbsp;'}</span>`;
@@ -96,11 +100,14 @@ function renderSum() {
   else html = `<span>Average height</span>${box}`;
   $('sum').innerHTML = html;
   $('sum').classList.toggle('long', problem.sumFirst);
-  // At the end of a round the sum that goes with it takes over.
-  const fact = phase === 'party' && !problem.sumFirst;
-  $('sum').hidden = fact;
-  $('fact').hidden = !fact;
-  $('fact').innerHTML = `<span>${adding} = ${problem.total}</span><span>${problem.total} ÷ ${problem.heights.length} = ${problem.average}</span>`;
+  // At the end of a round, what it showed takes over, with the sum for it.
+  const ending = told || phase === 'party';
+  const sums = problem.sumFirst
+    ? `<span>(${adding}) ÷ ${problem.heights.length} = ${problem.average}</span>`
+    : `<span>${adding} = ${problem.total}</span><span>${problem.total} ÷ ${problem.heights.length} = ${problem.average}</span>`;
+  $('sum').hidden = ending;
+  $('fact').hidden = !ending;
+  $('fact').innerHTML = `<strong>${lesson()}</strong><div>${sums}</div>`;
   $('pad').classList.toggle('off', phase !== 'answer' && phase !== 'guess');
   $('pad').classList.toggle('tick', phase === 'guess');
 }
@@ -290,8 +297,16 @@ async function openDoor() {
   phase = 'door';
   const mine = ++show;
   const over = () => mine !== show;
+  // The star is earned by the answer, so leaving during the door keeps it.
+  levelUp = progress.record(firstTry) === 'up';
+  save();
+  renderTop();
+  replay($('stars'), 'bump');
   sound.ding();
   renderSum();
+  // An iPad may only let the voice start from a tap, and on this level the
+  // tick can be the first one.
+  if (problem.sumFirst) say('You got it!');
 
   if (guess) {
     const how = judgeGuess(guess, problem.average);
@@ -365,7 +380,9 @@ async function openDoor() {
     if (over()) return;
   }
 
-  say(`The average is ${problem.average}. Not everybody fits!`);
+  told = true;
+  renderSum();
+  say(lesson());
   await wait(1300);
   if (over()) return;
   // The tall ones duck, so nobody is left out. A head is 2.3 blocks high.
@@ -376,7 +393,9 @@ async function openDoor() {
 }
 
 function skipDoor() {
-  say(`The average is ${problem.average}. Not everybody fits!`);
+  // All in one go, so that one part cannot cut off the other.
+  say(levelUp ? `${lesson()} Level up!` : lesson());
+  levelUp = false;
   guess = 0;
   towers = new Towers(problem.heights);
   render();
@@ -419,14 +438,10 @@ function party() {
   phase = 'party';
   renderSum();
   renderLines();
-  const change = progress.record(firstTry);
-  save();
-  renderTop();
-  replay($('stars'), 'bump');
   scene.classList.add('party');
   confetti();
   sound.fanfare();
-  if (change === 'up') setTimeout(() => phase === 'party' && say('Level up!'), 1900);
+  if (levelUp) setTimeout(() => phase === 'party' && say('Level up!'), 1900);
   timer = setTimeout(() => newRound(), NEXT_ROUND_MS);
 }
 
@@ -451,6 +466,8 @@ function newRound(given = null) {
   sliding = null;
   entry = '';
   firstTry = true;
+  levelUp = false;
+  told = false;
   guess = problem.guess ? 1 : 0;
   phase = problem.guess ? 'guess' : problem.sumFirst ? 'answer' : 'level';
   scene.classList.remove('party');
@@ -481,6 +498,11 @@ document.addEventListener('keydown', (e) => {
 });
 $('easier').addEventListener('click', () => stepLevel(-1));
 $('harder').addEventListener('click', () => stepLevel(1));
+// The size of a block: a head, ten blocks and a name tag fit from top to
+// bottom; five towers and the door fit from side to side.
+new ResizeObserver(([{ contentRect: r }]) => {
+  scene.style.setProperty('--b', `${Math.min(r.height / 13.6, r.width / 17.2)}px`);
+}).observe($('stage'));
 // Stops the iPad scrolling the page during a drag.
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
