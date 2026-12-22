@@ -1,7 +1,7 @@
 // The browser side of Monster Towers: the towers, the door and the voice.
 // The rules live in towers.js.
 
-import { MAX_LEVEL, makeProblem, sameHeights, Towers } from './towers.js?v=1';
+import { MAX_LEVEL, MAX_HEIGHT, makeProblem, sameHeights, Towers, fits, doorOrder, judgeGuess } from './towers.js?v=1';
 import { Progress } from '../shared/progress.js?v=1';
 import { Profiles, deviceStorage } from '../shared/profiles.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
@@ -19,6 +19,9 @@ const STORE = 'monster-towers';
 const MONSTERS = 8; // pictures shared with Monster Feeder
 const COLOURS = ['#ff8a80', '#ffc94d', '#7fd37a', '#6ab8ff', '#c79bff', '#ff9fce', '#5fd6c8', '#ffab66'];
 const TAP_PX = 10; // a finger that moves less than this was a tap
+const NEXT_ROUND_MS = 3600;
+const AUTO_LEVEL_MS = 350;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Progress is kept for whoever was picked on the home page (or for a guest).
 // Everyone starts on level 1, whatever their age: finding the average by hand
@@ -32,12 +35,19 @@ function save() {
   profiles.saveProgress(STORE, { level: progress.level, stars: progress.stars });
 }
 
-// 'level' (moving blocks), 'answer' (typing how tall)
+// 'guess' (sliding the line), 'level' (moving blocks), 'answer' (typing how
+// tall), 'watch' (the computer is levelling to show the answer), 'door'
+// (seeing who fits), 'party'
 let phase = 'level';
 let problem = null;
 let towers = null;
 let entry = '';
 let drag = null; // the block being dragged; only one at a time
+let guess = 0; // where the line is, or 0 on levels without one
+let sliding = null; // the finger moving the line
+let firstTry = true;
+let timer = 0;
+let show = 0; // raised to stop a door scene that is still running
 
 const towerEls = () => row.querySelectorAll('.tower');
 
@@ -75,9 +85,68 @@ function render(to = -1) {
 }
 
 function renderSum() {
-  const box = `<span class="box active">${entry || '&nbsp;'}</span>`;
-  $('sum').innerHTML = phase === 'level' ? '<span>Make them all the same!</span>' : `<span>How tall?</span>${box}`;
-  $('pad').classList.toggle('off', phase !== 'answer');
+  const typing = phase === 'answer';
+  const box = phase === 'door' || phase === 'party' ? `<span class="box right">${problem.average}</span>` : `<span class="box${typing ? ' active' : ''}">${(typing && entry) || '&nbsp;'}</span>`;
+  const adding = problem.heights.join(' + ');
+  let html;
+  if (problem.sumFirst) html = `<span>(${adding}) ÷ ${problem.heights.length} =</span>${box}`;
+  else if (phase === 'guess') html = '<span>Where will they be level?</span>';
+  else if (phase === 'level') html = '<span>Make them all the same!</span>';
+  else if (phase === 'answer') html = `<span>How tall?</span>${box}`;
+  else html = `<span>Average height</span>${box}`;
+  $('sum').innerHTML = html;
+  $('sum').classList.toggle('long', problem.sumFirst);
+  // At the end of a round the sum that goes with it takes over.
+  const fact = phase === 'party' && !problem.sumFirst;
+  $('sum').hidden = fact;
+  $('fact').hidden = !fact;
+  $('fact').innerHTML = `<span>${adding} = ${problem.total}</span><span>${problem.total} ÷ ${problem.heights.length} = ${problem.average}</span>`;
+  $('pad').classList.toggle('off', phase !== 'answer' && phase !== 'guess');
+  $('pad').classList.toggle('tick', phase === 'guess');
+}
+
+function renderLines(showReal = false) {
+  $('line').hidden = !guess;
+  $('line').style.setProperty('--at', guess);
+  $('line').firstElementChild.textContent = guess;
+  $('realLine').hidden = !showReal;
+  $('realLine').style.setProperty('--at', problem.average);
+}
+
+// ---- Guessing ----
+
+function slide(e) {
+  const floor = towerEls()[0].querySelector('.blocks').getBoundingClientRect().bottom;
+  const block = towerEls()[0].querySelector('.block').getBoundingClientRect().height;
+  const at = Math.min(MAX_HEIGHT, Math.max(1, Math.round((floor - e.clientY) / block)));
+  if (at === guess) return;
+  guess = at;
+  sound.tap();
+  renderLines();
+}
+
+$('stage').addEventListener('pointerdown', (e) => {
+  if (phase === 'door') return skipDoor();
+  if (phase !== 'guess' || sliding !== null) return;
+  sliding = e.pointerId;
+  slide(e);
+});
+document.addEventListener('pointermove', (e) => {
+  if (phase === 'guess' && e.pointerId === sliding) slide(e);
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  document.addEventListener(type, (e) => {
+    if (e.pointerId === sliding) sliding = null;
+  });
+}
+
+// No guess is wrong, and nothing is said about it until the answer is known.
+function lockGuess() {
+  phase = 'level';
+  sliding = null;
+  sound.pop();
+  renderSum();
+  say('Now make them all the same!');
 }
 
 // ---- Moving blocks ----
@@ -153,7 +222,213 @@ function startAnswer() {
   say('All the same! How tall?');
 }
 
+// The computer levels the towers, so the answer can be counted.
+function watchLevel() {
+  phase = 'watch';
+  renderSum();
+  timer = setInterval(() => {
+    const step = towers.levelNext();
+    if (step) {
+      sound.tap();
+      render(step.to);
+      return;
+    }
+    clearInterval(timer);
+    phase = 'answer';
+    renderSum();
+    hint();
+  }, AUTO_LEVEL_MS);
+}
+
+function hint() {
+  replay(towerEls()[0], 'pulse');
+  say('Count one tower.');
+}
+
+function press(key) {
+  if (phase === 'guess' && key === 'ok') return lockGuess();
+  if (phase !== 'answer') return;
+  if (key === 'ok') return check();
+  sound.tap();
+  if (key === 'back') entry = entry.slice(0, -1);
+  else if (entry.length < 2) entry = (entry === '0' ? '' : entry) + key;
+  renderSum();
+}
+
+function check() {
+  if (!entry) return;
+  const right = Number(entry) === problem.average;
+  entry = '';
+  if (right) return openDoor();
+  firstTry = false;
+  sound.nope();
+  replay($('bubble'), 'shake');
+  if (!towers.isLevel) return watchLevel();
+  renderSum();
+  hint();
+}
+
+// ---- The door ----
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// Moves something and leaves it where it ends up.
+function glide(el, frames, ms) {
+  el.animate(frames, { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  return wait(ms);
+}
+
+function setDoor(up) {
+  $('door').classList.toggle('up', up);
+  $('door').style.setProperty('--tall', problem.average);
+  $('door').querySelector('.tag').textContent = problem.average;
+}
+
+// Everyone tries the door, shortest first. After each wait, `over()` says
+// whether the round has moved on without this scene.
+async function openDoor() {
+  phase = 'door';
+  const mine = ++show;
+  const over = () => mine !== show;
+  sound.ding();
+  renderSum();
+
+  if (guess) {
+    const how = judgeGuess(guess, problem.average);
+    renderLines(true);
+    if (how !== 'far') say(how === 'exact' ? 'You got it!' : 'So close!');
+    await wait(1500);
+    if (over()) return;
+    guess = 0;
+    renderLines();
+  }
+
+  setDoor(true);
+  towers = new Towers(problem.heights); // back to their real heights
+  render();
+  await wait(700);
+  if (over()) return;
+
+  const els = towerEls();
+  // How far to the middle of the door, or to just outside it, in tower widths
+  // (so turning the iPad is fine).
+  const away = (el) => {
+    const door = $('door').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { inside: ((door.left + door.width / 2 - r.left - r.width / 2) / r.width) * 100, outside: ((door.left - r.right) / r.width) * 100 + 12 };
+  };
+  const go = (x, more = '') => `translateX(${x}%) ${more}`;
+  const through = (el, x, squash = 1) => {
+    el.classList.add('happy');
+    el.style.zIndex = 9;
+    if (calm.matches) return glide(el, [{ opacity: 1 }, { opacity: 0 }], 500);
+    return glide(
+      el,
+      [
+        { transform: go(0), opacity: 1 },
+        { transform: go(x, `scaleY(${squash})`), opacity: 1, offset: 0.75 },
+        { transform: go(x, `scale(0.8, ${squash * 0.8})`), opacity: 0 },
+      ],
+      900,
+    );
+  };
+  const tooTall = [];
+  for (const i of doorOrder(problem.heights)) {
+    const el = els[i];
+    const { inside, outside } = away(el);
+    if (fits(problem.heights[i], problem.average)) {
+      sound.pop();
+      await through(el, inside);
+    } else {
+      tooTall.push([el, inside, problem.heights[i]]);
+      el.style.zIndex = 9;
+      if (!calm.matches) glide(el, [{ transform: go(0) }, { transform: go(outside) }], 450);
+      await wait(430);
+      if (over()) return;
+      sound.nope();
+      if (calm.matches) {
+        await glide(el, [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], 500);
+      } else {
+        await glide(
+          el,
+          [
+            { transform: go(outside) },
+            { transform: go(outside - 25, 'rotate(-9deg)') },
+            { transform: go(outside - 45, 'rotate(6deg)') },
+            { transform: go(0) },
+          ],
+          700,
+        );
+      }
+      el.style.zIndex = '';
+    }
+    if (over()) return;
+  }
+
+  say(`The average is ${problem.average}. Not everybody fits!`);
+  await wait(1300);
+  if (over()) return;
+  // The tall ones duck, so nobody is left out. A head is 2.3 blocks high.
+  sound.spit();
+  await Promise.all(tooTall.map(([el, x, h]) => through(el, x, (problem.average + 2.3) / (h + 2.3))));
+  if (over()) return;
+  party();
+}
+
+function skipDoor() {
+  say(`The average is ${problem.average}. Not everybody fits!`);
+  guess = 0;
+  towers = new Towers(problem.heights);
+  render();
+  setDoor(true);
+  party();
+}
+
 // ---- Rounds ----
+
+function confetti() {
+  if (calm.matches) return;
+  const bits = ['🎉', '⭐', '🧱', '🚪', '✨'];
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('span');
+    s.textContent = bits[i % bits.length];
+    s.style.left = `${Math.random() * 96}%`;
+    $('fx').append(s);
+    const drift = (Math.random() - 0.5) * 30;
+    s.animate(
+      [
+        { transform: 'translate(0, -15vh) rotate(0deg)' },
+        { transform: `translate(${drift}vw, 115vh) rotate(${(Math.random() - 0.5) * 720}deg)` },
+      ],
+      { duration: 1800 + Math.random() * 1200, delay: Math.random() * 500, fill: 'both' },
+    ).finished.then(() => s.remove(), () => s.remove());
+  }
+}
+
+// Puts everyone back in their places, whatever the door scene was doing.
+function stopDoor() {
+  show++;
+  for (const el of towerEls()) {
+    for (const a of el.getAnimations()) a.cancel();
+    el.style.zIndex = '';
+  }
+}
+
+function party() {
+  stopDoor();
+  phase = 'party';
+  renderSum();
+  renderLines();
+  const change = progress.record(firstTry);
+  save();
+  renderTop();
+  replay($('stars'), 'bump');
+  scene.classList.add('party');
+  confetti();
+  sound.fanfare();
+  if (change === 'up') setTimeout(() => phase === 'party' && say('Level up!'), 1900);
+  timer = setTimeout(() => newRound(), NEXT_ROUND_MS);
+}
 
 function renderTop() {
   $('starCount').textContent = progress.stars;
@@ -163,6 +438,9 @@ function renderTop() {
 }
 
 function newRound(given = null) {
+  clearTimeout(timer);
+  clearInterval(timer);
+  stopDoor();
   const last = problem;
   for (let i = 0; i < 6; i++) {
     problem = given ?? makeProblem(progress.level);
@@ -170,12 +448,19 @@ function newRound(given = null) {
   }
   towers = new Towers(problem.heights);
   drag = null;
+  sliding = null;
   entry = '';
-  phase = 'level';
+  firstTry = true;
+  guess = problem.guess ? 1 : 0;
+  phase = problem.guess ? 'guess' : problem.sumFirst ? 'answer' : 'level';
+  scene.classList.remove('party');
   setScene();
+  setDoor(false);
   render();
+  renderLines();
   renderSum();
   renderTop();
+  if (problem.guess) say('Where will they be level?');
 }
 
 function stepLevel(by) {
@@ -184,6 +469,16 @@ function stepLevel(by) {
   newRound();
 }
 
+$('pad').addEventListener('click', (e) => {
+  const key = e.target.closest('button')?.dataset.key;
+  if (key) press(key);
+});
+document.addEventListener('keydown', (e) => {
+  const key = e.key >= '0' && e.key <= '9' ? e.key : { Backspace: 'back', Enter: 'ok' }[e.key];
+  if (!key) return;
+  e.preventDefault(); // or Enter would also press whichever button was tapped last
+  press(key);
+});
 $('easier').addEventListener('click', () => stepLevel(-1));
 $('harder').addEventListener('click', () => stepLevel(1));
 // Stops the iPad scrolling the page during a drag.
@@ -198,6 +493,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     get phase() { return phase; },
     get problem() { return problem; },
     get towers() { return towers; },
+    get guess() { return guess; },
     get stars() { return progress.stars; },
     start(level, heights) {
       progress.setLevel(level);
