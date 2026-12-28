@@ -9,7 +9,7 @@ import '../shared/nozoom.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=3';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=3';
+import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 

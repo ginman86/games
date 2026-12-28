@@ -37,7 +37,8 @@ test('some cut always works, without too many slices', () => {
 });
 
 test('a level that makes no sense is treated as the nearest real one', () => {
-  assert.ok(makeProblem(99).pizzas > makeProblem(99).monsters);
+  const top = makeProblem(99);
+  assert.ok(top.pizzas > top.monsters);
   assert.equal(makeProblem('x').pizzas, 1);
 });
 

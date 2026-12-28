@@ -2,6 +2,10 @@
 // lines.js) play from the recording; anything else, or everything if the
 // recordings cannot be loaded, is said by the computer's own voice.
 //
+// A recording cannot play before the first tap, or before it has arrived. A
+// line said then is held and played as soon as it can be, so that a game's
+// opening line is not in a different voice from the rest.
+//
 // On an iPad, speaking can interrupt other sound and leave it switched off,
 // so games register a function here to wake their sound up again.
 
@@ -15,19 +19,25 @@ let timer = 0;
 let game = null;
 let playing = []; // the recordings playing now, or waiting their turn
 const clips = new Map();
+const lost = new Set(); // recordings that would not load
+const AFTER_TAP_MS = 100; // lets the tap itself say something first
+let loading = false;
+let waiting = null; // { text, pitch } held until its recording can play
 
 // Fetches a game's recordings, ready to play. Call once, when it opens.
 export function loadVoice(name) {
   game = name;
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Offline) return;
+  loading = true;
   const decoder = new Offline(1, 1, 44100); // works before the first tap, unlike the real output
   for (const clip of new Set((LINES[name] ?? []).map(clipName))) {
     fetch(new URL(`./voice/${clip}.m4a?v=1`, import.meta.url))
       .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(res.status))))
       .then((data) => new Promise((done, fail) => decoder.decodeAudioData(data, done, fail)))
       .then((sound) => clips.set(clip, sound))
-      .catch(() => {}); // the computer's voice says it instead
+      .catch(() => lost.add(clip)) // the computer's voice says it instead
+      .then(sayWaiting);
   }
 }
 
@@ -52,9 +62,30 @@ function playClips(text) {
   return true;
 }
 
-// Stops whatever is being said.
+// True if `text` has recordings that cannot play yet but will be able to:
+// there has been no tap, or they are still on their way.
+function worthWaiting(text) {
+  const names = clipsFor(game, text);
+  if (!loading || !names || names.some((name) => lost.has(name))) return false;
+  return !audio() || names.some((name) => !clips.has(name));
+}
+
+// Says the held line, if it can be said now.
+function sayWaiting() {
+  if (!waiting || worthWaiting(waiting.text)) return;
+  const { text, pitch } = waiting;
+  say(text, pitch);
+}
+if (typeof document !== 'undefined') {
+  for (const type of ['pointerup', 'pointercancel']) {
+    document.addEventListener(type, () => setTimeout(sayWaiting, AFTER_TAP_MS), true);
+  }
+}
+
+// Stops whatever is being said, or waiting to be.
 export function hush() {
   clearTimeout(timer);
+  waiting = null;
   for (const source of playing) {
     try {
       source.stop();
@@ -78,6 +109,7 @@ function wake() {
 
 export function voiceState() {
   if (playing.length) return 'recording';
+  if (waiting) return 'waiting';
   const synth = window.speechSynthesis;
   if (!synth) return 'none';
   return synth.speaking ? 'speaking' : synth.pending ? 'pending' : 'idle';
@@ -92,6 +124,10 @@ export function say(text, pitch = 1.2) {
     if (playClips(text)) return;
   } catch {
     hush(); // speech must never stop a game: use the other voice
+  }
+  if (worthWaiting(text)) {
+    waiting = { text, pitch };
+    return;
   }
   if (!synth) return;
   const speak = () => {
