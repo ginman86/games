@@ -19,32 +19,30 @@ export const MAZES = [
     '###############',
   ],
   [
-    '###################',
-    '#G.......G.......G#',
-    '#.###.#.###.#.###.#',
-    '#.................#',
-    '#.#.###.#.#.###.#.#',
-    '#........o........#',
-    '#.###.#.###.#.###.#',
-    '#.................#',
-    '#.#.###.#.#.###.#.#',
-    '#o.......P.......o#',
-    '###################',
+    '#################',
+    '#G......G......G#',
+    '#.###.#.#.#.###.#',
+    '#...............#',
+    '#.#.###.#.###.#.#',
+    '#o......o......o#',
+    '#.###.#.#.#.###.#',
+    '#...............#',
+    '#.#.###.#.###.#.#',
+    '#o......P......o#',
+    '#################',
   ],
   [
-    '#######################',
-    '#G.........G.........G#',
-    '#.###.###.#.#.###.###.#',
-    '#.....................#',
-    '#.#.###.#.###.#.###.#.#',
-    '#..........G..........#',
-    '#.###.###.#.#.###.###.#',
-    '#o...................o#',
-    '#.#.###.#.###.#.###.#.#',
-    '#.....................#',
-    '#.###.###.#.#.###.###.#',
-    '#o.........P.........o#',
-    '#######################',
+    '#####################',
+    '#G........G........G#',
+    '#.###.###.#.###.###.#',
+    '#....o.........o....#',
+    '#.#.###.#.#.#.###.#.#',
+    '#o........G........o#',
+    '#.###.###.#.###.###.#',
+    '#....o.........o....#',
+    '#.#.###.#.#.#.###.#.#',
+    '#o........P........o#',
+    '#####################',
   ],
 ];
 
@@ -57,15 +55,18 @@ const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const round2 = (n) => Math.round(n * 100) / 100;
 
-// How fierce the grumpy monsters are: by the child's age, and a little more
-// on each level. They are never as fast as the child.
+// How fierce the grumpy monsters are, by the child's age: their speed as a
+// share of the child's, how keen they are, and how long a pizza slice sends
+// them to sleep. A later maze is bigger and has more of them, so each one is
+// a little slower and less keen there. They are never as fast as the child.
+// The numbers were settled by playing: see the README.
 export function settings(level, age) {
-  const [share, keen, sleepS] = age >= 9 ? [0.85, 0.7, 5] : age >= 7 ? [0.7, 0.5, 6] : [0.55, 0.3, 8];
+  const [share, keen, sleepS] = age >= 9 ? [0.75, 0.55, 7] : age >= 7 ? [0.62, 0.4, 8] : [0.5, 0.25, 10];
   const more = Math.max(0, level - 1);
   return {
     speed: SPEED,
-    grumpySpeed: SPEED * Math.min(0.95, round2(share + 0.05 * more)),
-    keen: Math.min(0.9, round2(keen + 0.1 * more)),
+    grumpySpeed: SPEED * round2(share - 0.03 * more),
+    keen: round2(keen - 0.05 * more),
     sleepS,
   };
 }

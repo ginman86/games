@@ -33,6 +33,7 @@ test('the games only say lines that are recorded', () => {
   const said = {
     'monster-towers': ['Now make them all the same!', 'All the same! How tall?', 'Count one tower.', 'You got it!', 'So close!', 'Level up!', 'Where will they be level?', ...numbers(2, 8).map((n) => `The average is ${n}. Not everybody fits! Level up!`)],
     'monster-picnic': ['The monsters want those!', 'Not fair!', 'That is fair! How many each, and how many for the dog?', 'That is fair! How many each?', 'Count one plate.', "Count the dog's bowl.", ...numbers(1, 10).flatMap((n) => [`${n} each! Level up!`, `${n} each! Yum yum!`])],
+    'maze-chase': ['Gather all the stars!', 'Try again!', 'You won a trophy!'],
     'pizza-party': [
       'Which gives a bigger slice?', 'How will you cut the pizza?', 'Share out the whole ones first!', 'Now cut what is left!', 'Share them out!',
       "It won't share out evenly! Try another cut.", 'Not the same yet! Move a slice.', 'How much did each one get?', 'Count the whole pizzas.',

@@ -22,6 +22,8 @@ Everything is kept in the browser on that device (local storage). Nothing is sen
 
 A player's stars from all the games are added up. At 15, 25, 40, 60, 80 and 100 stars a challenge unlocks: a "Challenge unlocked!" banner appears at the end of that round, with "Play now" or "Later". Winning the challenge earns a trophy, shown on the home page under the players. A challenge can be tried as often as it takes, and a won one can be played again. The home page shows which trophies are won, which are ready to be played for, and how many stars the rest need.
 
+The challenges at 15, 40 and 80 stars are **[Maze Chase](maze-chase/)**: gather every star in a maze while grumpy monsters come after you. The ones at 25, 60 and 100 stars are for a second game that is not built yet, and show as "Soon".
+
 Trophies are kept on a player, so a guest is not offered challenges. Word Mirror has no stars and does not count.
 
 The players' names are also passed to Word Mirror as special names. Age only sets the level a player starts on (Monster Towers and Pizza Party always start on level 1).

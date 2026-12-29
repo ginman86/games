@@ -15,6 +15,7 @@ export const LINES = {
     'The monsters want those!', 'Not fair!', 'That is fair!', 'How many each?', 'How many each, and how many for the dog?',
     'Count one plate.', "Count the dog's bowl.", ...count(1, 10, (n) => `${n} each!`), 'Yum yum!', 'Level up!',
   ],
+  'maze-chase': ['Gather all the stars!', 'Try again!', 'You won a trophy!'],
   'pizza-party': [
     'Which gives a bigger slice?', 'How will you cut the pizza?', 'Share out the whole ones first!', 'Now cut what is left!',
     'Share them out!', "It won't share out evenly!", 'Try another cut.', 'Not the same yet!', 'Move a slice.', 'How much did each one get?',

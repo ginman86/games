@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Maze Chase</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+  body {
+    background: linear-gradient(175deg, #23305c, #3a2460);
+    font-family: "Arial Rounded MT Bold", "Chalkboard SE", "Comic Sans MS", system-ui, sans-serif;
+    font-weight: 800; color: #fff;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  /* No pinching, double-tap zooming or scrolling anywhere in the game. */
+  * { touch-action: none; }
+  button { font: inherit; color: inherit; }
+
+  #top {
+    position: absolute; top: 0; left: 0; right: 0; height: 10vh; padding: 0 2vw;
+    padding-top: env(safe-area-inset-top);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: min(5vw, 6vh);
+  }
+  #home { text-decoration: none; }
+  #nav { display: flex; align-items: center; gap: 2.5vw; }
+  #who { display: flex; align-items: center; gap: 1vw; font-size: 0.6em; max-width: 26vw; overflow: hidden; white-space: nowrap; }
+  .avatar {
+    flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; color: #1b2a4a; border: 0.12em solid #fff; box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.3); line-height: 1;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  #music { border: 0; background: none; padding: 0; font-size: inherit; line-height: 1; cursor: pointer; }
+  #score { display: flex; align-items: center; gap: 3vw; font-size: 0.8em; white-space: nowrap; }
+  #hearts.bump, #left.bump { animation: bump 0.5s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.4); } }
+
+  #stage {
+    position: absolute; top: 10vh; left: 0; right: 0; bottom: 0; padding: 1.5vmin;
+    padding-bottom: max(1.5vmin, env(safe-area-inset-bottom));
+    display: flex; align-items: center; justify-content: center;
+  }
+  #maze { display: block; border-radius: 1.5vmin; box-shadow: 0 1.5vmin 4vmin rgba(0, 0, 0, 0.45); }
+  #hint {
+    position: absolute; left: 50%; top: 0.4vh; transform: translateX(-50%); z-index: 1;
+    padding: 0.3em 1em; border-radius: 2em; background: rgba(255, 255, 255, 0.92); color: #1b2a4a;
+    font-size: min(3.6vw, 3.6vh); white-space: nowrap; pointer-events: none;
+    box-shadow: 0 0.6vh 2vh rgba(0, 0, 0, 0.35);
+  }
+
+  #over {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(20, 24, 54, 0.8);
+  }
+  #over .card {
+    display: flex; flex-direction: column; align-items: center; gap: 2.5vmin;
+    padding: 5vmin 7vmin; border-radius: 5vmin; text-align: center;
+    background: #fff8e6; color: #1b2a4a; box-shadow: 0 1.5vmin 5vmin rgba(0, 0, 0, 0.45);
+    font-size: min(6vw, 7vh);
+  }
+  #overIcon { font-size: 2.8em; line-height: 1.1; }
+  #over .row { display: flex; gap: 3vmin; margin-top: 1vmin; }
+  #over button, #over a {
+    font-size: 0.7em; cursor: pointer; text-decoration: none; color: inherit;
+    padding: 0.5em 1em; border: 0; border-radius: 0.6em; background: #e4e9f5;
+  }
+  #over .go { background: #ffcf33; }
+
+  #fx { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+  #fx span { position: absolute; top: 0; font-size: 6vmin; line-height: 1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #over .card { animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+    #over.won #overIcon { animation: shine 1.2s ease-in-out infinite alternate; }
+  }
+  @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+  @keyframes shine { to { transform: scale(1.15) rotate(6deg); } }
+</style>
+</head>
+<body>
+  <div id="top">
+    <div id="nav">
+      <a id="home" href="../" aria-label="Leave">🏠</a>
+      <button id="music" aria-label="Music" aria-pressed="true">🎵</button>
+      <span id="who"></span>
+    </div>
+    <div id="score">
+      <span id="hearts" aria-label="Hearts"></span>
+      <span id="left" aria-label="Stars left to gather"></span>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="maze" aria-label="The maze"></canvas>
+    <div id="hint">👆 Swipe to run!</div>
+  </div>
+  <div id="over" hidden role="dialog" aria-labelledby="overText">
+    <div class="card">
+      <span id="overIcon"></span>
+      <strong id="overText"></strong>
+      <div class="row">
+        <button id="again" class="go"></button>
+        <a id="leave" href="../">🏠 Leave</a>
+      </div>
+    </div>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>

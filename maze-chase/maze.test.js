@@ -30,7 +30,7 @@ test('every maze is a walled rectangle with everything reachable and no dead end
     assert.equal(all.split('P').length - 1, 1);
     assert.equal(all.split('G').length - 1, i + 2);
     const slices = all.split('o').length - 1;
-    assert.ok(slices >= 2 && slices <= 4);
+    assert.ok(slices >= 2 && slices <= 8);
     assert.match(all, /^[#.oPG ]+$/);
     const start = { x: rows.find((r) => r.includes('P')).indexOf('P'), y: rows.findIndex((r) => r.includes('P')) };
     const seen = new Set([`${start.x},${start.y}`]);
@@ -52,16 +52,19 @@ test('every maze is a walled rectangle with everything reachable and no dead end
 });
 
 test('settings follow the age bands and never let a grumpy match the child', () => {
-  assert.deepEqual(settings(1, 5), { speed: 4, grumpySpeed: 2.2, keen: 0.3, sleepS: 8 });
+  assert.deepEqual(settings(1, 5), { speed: 4, grumpySpeed: 2, keen: 0.25, sleepS: 10 });
   assert.deepEqual(settings(1, null), settings(1, 5));
   assert.deepEqual(settings(1, 6), settings(1, 5));
-  assert.deepEqual(settings(1, 7), { speed: 4, grumpySpeed: 2.8, keen: 0.5, sleepS: 6 });
-  assert.equal(settings(1, 8).keen, 0.5);
-  assert.deepEqual(settings(1, 9), { speed: 4, grumpySpeed: 3.4, keen: 0.7, sleepS: 5 });
-  assert.equal(settings(2, 5).keen, 0.4);
-  assert.equal(settings(2, 5).grumpySpeed, 2.4);
-  assert.equal(settings(3, 12).keen, 0.9);
+  assert.deepEqual(settings(1, 7), { speed: 4, grumpySpeed: 2.48, keen: 0.4, sleepS: 8 });
+  assert.deepEqual(settings(1, 8), settings(1, 7));
+  assert.deepEqual(settings(1, 9), { speed: 4, grumpySpeed: 3, keen: 0.55, sleepS: 7 });
   for (const level of [1, 2, 3]) for (const age of [null, 4, 7, 9, 40]) assert.ok(settings(level, age).grumpySpeed < settings(level, age).speed);
+});
+
+// A later maze is bigger and has more of them, which is what makes it harder.
+test('with more grumpy monsters about, each one is a little slower and less keen', () => {
+  assert.deepEqual(settings(2, 5), { speed: 4, grumpySpeed: 1.88, keen: 0.2, sleepS: 10 });
+  assert.deepEqual(settings(3, 12), { speed: 4, grumpySpeed: 2.76, keen: 0.45, sleepS: 7 });
 });
 
 test('a swipe needs to be long enough, and takes its longer side', () => {
@@ -136,7 +139,7 @@ test('a grumpy monster walks at its own speed', () => {
   const maze = new Maze(['#########', '#P.....G#', '#########'], 5, () => 0);
   maze.steer('left');
   maze.step(0.1);
-  assert.ok(near(maze.grumpies[0].x, 7 - 0.22));
+  assert.ok(near(maze.grumpies[0].x, 7 - 0.2));
 });
 
 test('being caught costs a heart, and everyone goes back to their starts', () => {
@@ -172,7 +175,7 @@ test('a pizza slice sends the grumpy monsters to sleep, and a sleeping one is sa
   const maze = new Maze(['##########', '#Po...G..#', '##########'], 5, () => 0);
   maze.steer('right');
   assert.deepEqual(until(maze, 'pizza'), ['pizza']);
-  assert.equal(maze.sleepLeft, 8);
+  assert.equal(maze.sleepLeft, 10);
   assert.ok(maze.grumpies.every((g) => g.asleep));
   const where = maze.grumpies[0].x;
   const events = steps(maze, 1.2); // walks right past it
@@ -187,7 +190,7 @@ test('they stir once before waking, then come after the child again', () => {
   maze.steer('right');
   until(maze, 'pizza');
   maze.steer('left');
-  const events = steps(maze, 8.2);
+  const events = steps(maze, 10.2);
   assert.equal(events.filter((e) => e === 'stir').length, 1);
   assert.equal(events.filter((e) => e === 'wake').length, 1);
   assert.ok(events.indexOf('stir') < events.indexOf('wake'));
@@ -200,9 +203,9 @@ test('a second slice starts the sleep again, and eaten slices stay eaten', () =>
   maze.steer('right');
   until(maze, 'pizza');
   maze.step(0.05);
-  assert.ok(maze.sleepLeft < 8);
+  assert.ok(maze.sleepLeft < 10);
   until(maze, 'pizza');
-  assert.equal(maze.sleepLeft, 8);
+  assert.equal(maze.sleepLeft, 10);
   assert.equal(maze.cells[1][2], ' ');
   assert.equal(maze.cells[1][5], ' ');
 });
