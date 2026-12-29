@@ -133,7 +133,24 @@ export class Profiles {
     const profile = this.#find(id);
     if (!profile) return;
     profile.games = {};
+    profile.trophies = [];
     this.#save();
+  }
+
+  // The trophies a player has won (the current one, unless told otherwise).
+  trophies(id = this.#data.current) {
+    const won = this.#find(id)?.trophies;
+    return Array.isArray(won) ? won.filter((t) => typeof t === 'string') : [];
+  }
+
+  // Gives the current player a trophy. False for a guest, who has nowhere
+  // to keep one.
+  winTrophy(trophy) {
+    const profile = this.current();
+    if (!profile) return false;
+    const won = this.trophies();
+    if (!won.includes(trophy)) this.#change(() => { this.#find(profile.id).trophies = [...won, trophy]; });
+    return true;
   }
 
   // What the current player has saved for a game ({} if nothing yet).
@@ -153,7 +170,9 @@ export class Profiles {
     this.#save();
   }
 
-  totalStars(id) {
+  // A player's stars across all the games (the current one, unless told
+  // otherwise; a guest has none that count).
+  totalStars(id = this.#data.current) {
     const games = this.#find(id)?.games ?? {};
     return Object.values(games).reduce((sum, g) => sum + (Number(g?.stars) || 0), 0);
   }

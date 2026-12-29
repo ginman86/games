@@ -3,7 +3,7 @@
 
 import { MAX_LEVEL, makeRound, Build } from './builder.js?v=1';
 import { Progress } from '../shared/progress.js?v=1';
-import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=3';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=4';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
 import { say, onSpeech, voiceState } from '../shared/voice.js?v=4';

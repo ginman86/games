@@ -153,3 +153,71 @@ test('when the device is full, a failed save leaves the players as they were', (
   p.add({ name: 'Alex' });
   assert.deepEqual(p.list().map((x) => x.name), ['Sam', 'Alex']);
 });
+
+test('a trophy is saved on the player who won it, once', () => {
+  const storage = memoryStorage();
+  const p = new Profiles(storage);
+  const sam = p.add({ name: 'Sam' });
+  const alex = p.add({ name: 'Alex' });
+  p.select(sam.id);
+  assert.equal(p.winTrophy('maze-chase-1'), true);
+  assert.equal(p.winTrophy('maze-chase-1'), true);
+  assert.deepEqual(p.trophies(), ['maze-chase-1']);
+  assert.deepEqual(p.trophies(alex.id), []);
+  const again = new Profiles(storage);
+  assert.deepEqual(again.trophies(sam.id), ['maze-chase-1']);
+});
+
+test('a guest cannot win a trophy', () => {
+  const p = make();
+  assert.equal(p.winTrophy('maze-chase-1'), false);
+  assert.deepEqual(p.trophies(), []);
+  p.add({ name: 'Sam' });
+  assert.deepEqual(p.trophies(), []);
+});
+
+test('resetting a player clears their trophies', () => {
+  const p = make();
+  const sam = p.add({ name: 'Sam' });
+  p.winTrophy('maze-chase-1');
+  p.resetProgress(sam.id);
+  assert.deepEqual(p.trophies(), []);
+});
+
+test('players saved before trophies, or with damaged trophies, have none', () => {
+  const storage = memoryStorage();
+  storage.setItem('games-profiles', JSON.stringify({
+    current: 'a',
+    profiles: [
+      { id: 'a', name: 'Old', games: { 'pizza-party': { stars: 20 } } },
+      { id: 'b', name: 'Odd', trophies: 'x' },
+      { id: 'c', name: 'Mix', trophies: [1, null, 'maze-chase-1'] },
+    ],
+  }));
+  const p = new Profiles(storage);
+  assert.deepEqual(p.trophies(), []);
+  assert.deepEqual(p.trophies('b'), []);
+  assert.deepEqual(p.trophies('c'), ['maze-chase-1']);
+  assert.equal(p.winTrophy('maze-chase-1'), true);
+  assert.deepEqual(p.trophies(), ['maze-chase-1']);
+});
+
+test('the stars of whoever is playing, across all their games', () => {
+  const p = make();
+  assert.equal(p.totalStars(), 0);
+  p.add({ name: 'Sam' });
+  p.saveProgress('pizza-party', { level: 1, stars: 9 });
+  p.saveProgress('monster-towers', { level: 2, stars: 6 });
+  assert.equal(p.totalStars(), 15);
+  p.select(null);
+  assert.equal(p.totalStars(), 0);
+});
+
+test('when the device is full, a trophy that cannot be saved is not shown as won', () => {
+  const storage = memoryStorage();
+  const p = new Profiles(storage);
+  p.add({ name: 'Sam' });
+  storage.setItem = () => { throw new Error('full'); };
+  assert.throws(() => p.winTrophy('maze-chase-1'));
+  assert.deepEqual(p.trophies(), []);
+});

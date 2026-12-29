@@ -1,7 +1,7 @@
 // The library's home page: choosing who is playing, adding and changing
 // players, and the buttons for the games.
 
-import { Profiles, deviceStorage } from './shared/profiles.js?v=3';
+import { Profiles, deviceStorage } from './shared/profiles.js?v=4';
 import { avatar } from './shared/avatar.js?v=1';
 import './shared/nozoom.js?v=1';
 
