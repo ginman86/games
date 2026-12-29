@@ -3,7 +3,7 @@
 
 import { MAX_LEVEL, makeProblem, Picnic } from './picnic.js?v=2';
 import { Progress } from '../shared/progress.js?v=1';
-import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=4';
+import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=5';
 import { orChallenge } from '../shared/unlock.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';

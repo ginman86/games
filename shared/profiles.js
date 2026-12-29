@@ -65,6 +65,17 @@ export class Profiles {
     this.#data = { current: saved?.current ?? null, profiles };
   }
 
+  // Takes in what other pages have saved since this one read the players.
+  // Safari can bring a page back exactly as it was left, and without this
+  // its next save would undo theirs. This page goes on playing as whoever it
+  // was playing as.
+  #refresh() {
+    const saved = readJson(this.#storage, STORE);
+    if (!Array.isArray(saved?.profiles)) return;
+    this.#data.profiles = saved.profiles.filter((p) => p && p.id && p.name);
+    if (!this.#find(this.#data.current)) this.#data.current = null;
+  }
+
   #save() {
     this.#storage.setItem(STORE, JSON.stringify(this.#data));
   }
@@ -96,6 +107,7 @@ export class Profiles {
   }
 
   select(id) {
+    this.#refresh();
     this.#data.current = this.#find(id) ? id : null;
     this.#save();
   }
@@ -103,6 +115,7 @@ export class Profiles {
   // Adds a player and makes them the one playing. The very first player
   // takes over whatever was earned as a guest.
   add(details) {
+    this.#refresh();
     const profile = { id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, ...tidy(details), games: {} };
     if (!this.#data.profiles.length) {
       for (const game of GAMES) {
@@ -118,18 +131,21 @@ export class Profiles {
   }
 
   update(id, details) {
+    this.#refresh();
     if (!this.#find(id)) return;
     const clean = tidy(details);
     this.#change(() => Object.assign(this.#find(id), clean));
   }
 
   remove(id) {
+    this.#refresh();
     this.#data.profiles = this.#data.profiles.filter((p) => p.id !== id);
     if (this.#data.current === id) this.#data.current = null;
     this.#save();
   }
 
   resetProgress(id) {
+    this.#refresh();
     const profile = this.#find(id);
     if (!profile) return;
     profile.games = {};
@@ -139,6 +155,7 @@ export class Profiles {
 
   // The trophies a player has won (the current one, unless told otherwise).
   trophies(id = this.#data.current) {
+    this.#refresh();
     const won = this.#find(id)?.trophies;
     return Array.isArray(won) ? won.filter((t) => typeof t === 'string') : [];
   }
@@ -146,6 +163,7 @@ export class Profiles {
   // Gives the current player a trophy. False for a guest, who has nowhere
   // to keep one.
   winTrophy(trophy) {
+    this.#refresh();
     const profile = this.current();
     if (!profile) return false;
     const won = this.trophies();
@@ -161,6 +179,7 @@ export class Profiles {
   }
 
   saveProgress(game, progress) {
+    this.#refresh();
     const profile = this.current();
     if (!profile) {
       this.#storage.setItem(game, JSON.stringify(progress));
@@ -173,6 +192,7 @@ export class Profiles {
   // A player's stars across all the games (the current one, unless told
   // otherwise; a guest has none that count).
   totalStars(id = this.#data.current) {
+    this.#refresh();
     const games = this.#find(id)?.games ?? {};
     return Object.values(games).reduce((sum, g) => sum + (Number(g?.stars) || 0), 0);
   }

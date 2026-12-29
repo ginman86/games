@@ -221,3 +221,46 @@ test('when the device is full, a trophy that cannot be saved is not shown as won
   assert.throws(() => p.winTrophy('maze-chase-1'));
   assert.deepEqual(p.trophies(), []);
 });
+
+// Safari can bring a page back exactly as it was left, with its old copy of
+// the players, after another page has saved something newer.
+test('a page that was left open does not undo what another page has saved since', () => {
+  const storage = memoryStorage();
+  const game = new Profiles(storage);
+  game.add({ name: 'Sam' });
+  game.saveProgress('pizza-party', { level: 1, stars: 15 });
+  const maze = new Profiles(storage); // the challenge, opened from the game
+  maze.winTrophy('maze-chase-1');
+  game.saveProgress('pizza-party', { level: 1, stars: 16 }); // back in the game
+  assert.deepEqual(new Profiles(storage).trophies(), ['maze-chase-1']);
+  maze.winTrophy('maze-chase-2'); // and back in the challenge
+  const now = new Profiles(storage);
+  assert.equal(now.totalStars(), 16);
+  assert.deepEqual(now.trophies(), ['maze-chase-1', 'maze-chase-2']);
+});
+
+test('a page that was left open sees the trophies and stars won elsewhere', () => {
+  const storage = memoryStorage();
+  const game = new Profiles(storage);
+  game.add({ name: 'Sam' });
+  const other = new Profiles(storage);
+  other.winTrophy('maze-chase-1');
+  other.saveProgress('monster-towers', { level: 1, stars: 7 });
+  assert.deepEqual(game.trophies(), ['maze-chase-1']);
+  assert.equal(game.totalStars(), 7);
+});
+
+test('a page left open keeps playing as its own player, and survives the saved players being damaged', () => {
+  const storage = memoryStorage();
+  const game = new Profiles(storage);
+  const sam = game.add({ name: 'Sam' });
+  const home = new Profiles(storage);
+  const alex = home.add({ name: 'Alex' }); // someone else is chosen on the home page
+  game.saveProgress('pizza-party', { level: 1, stars: 3 });
+  assert.equal(new Profiles(storage).totalStars(sam.id), 3);
+  assert.equal(new Profiles(storage).totalStars(alex.id), 0);
+  assert.equal(new Profiles(storage).list().length, 2);
+  storage.setItem('games-profiles', '{oops');
+  game.saveProgress('pizza-party', { level: 1, stars: 4 });
+  assert.equal(new Profiles(storage).totalStars(sam.id), 4);
+});

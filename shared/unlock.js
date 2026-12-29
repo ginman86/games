@@ -3,7 +3,7 @@
 // stars to a milestone, the banner is shown instead, and the next round
 // starts when they choose "Later".
 
-import { Profiles, deviceStorage } from './profiles.js?v=4';
+import { Profiles, deviceStorage } from './profiles.js?v=5';
 import { crossed, challengeUrl } from './trophies.js?v=1';
 import { say, loadEverywhere } from './voice.js?v=5';
 import * as sound from './sound.js?v=1';
@@ -11,6 +11,9 @@ import * as sound from './sound.js?v=1';
 // The stars when the page opened, read here so that a milestone reached in
 // the very first round is not missed.
 let stars = new Profiles(deviceStorage()).totalStars();
+// The banner arrives by itself, perhaps under a finger already on its way
+// down, so its buttons do nothing for a moment.
+const ARM_MS = 700;
 loadEverywhere();
 
 const STYLE = `
@@ -65,10 +68,14 @@ function show(challenge, next) {
         <button class="later">Later</button>
       </div>
     </div>`;
+  const shownAt = performance.now();
+  const tooSoon = () => performance.now() - shownAt < ARM_MS;
   layer.querySelector('.go').addEventListener('click', () => {
+    if (tooSoon()) return;
     location.href = challengeUrl(challenge, thisGame());
   });
   layer.querySelector('.later').addEventListener('click', () => {
+    if (tooSoon()) return;
     layer.remove();
     next();
   });

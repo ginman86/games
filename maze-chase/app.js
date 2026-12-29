@@ -3,7 +3,7 @@
 
 import { Maze, swipeDir } from './maze.js?v=1';
 import { find, canPlay, trophyId, backUrl } from '../shared/trophies.js?v=1';
-import { Profiles, deviceStorage } from '../shared/profiles.js?v=4';
+import { Profiles, deviceStorage } from '../shared/profiles.js?v=5';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
 import { say, onSpeech, loadVoice } from '../shared/voice.js?v=5';
@@ -247,15 +247,17 @@ function start() {
 
   // ---- Steering ----
 
-  // Only the first finger steers. Each swipe is measured from where the last
-  // one ended, so turns can follow one another without lifting.
-  let finger = null;
+  // Any finger that moves steers, so a thumb resting on the screen does not
+  // get in the way. Each swipe is measured from where that finger's last one
+  // ended, so turns can follow one another without lifting.
+  const fingers = new Map();
   document.addEventListener('pointerdown', (e) => {
-    if (finger || e.target.closest('button, a')) return;
-    finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (e.target.closest('button, a')) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
   document.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== finger?.id) return;
+    const finger = fingers.get(e.pointerId);
+    if (!finger) return;
     const dir = swipeDir(e.clientX - finger.x, e.clientY - finger.y);
     if (!dir) return;
     finger.x = e.clientX;
@@ -263,9 +265,7 @@ function start() {
     steer(dir);
   });
   for (const type of ['pointerup', 'pointercancel']) {
-    document.addEventListener(type, (e) => {
-      if (e.pointerId === finger?.id) finger = null;
-    });
+    document.addEventListener(type, (e) => fingers.delete(e.pointerId));
   }
   document.addEventListener('keydown', (e) => {
     const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
