@@ -49,6 +49,28 @@
     font-size: min(2.8vw, 3.4vh);
   }
 
+  /* Trophies: one for each star milestone */
+  #shelf { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2.5vmin; }
+  #shelf p { flex-basis: 100%; margin: 0; text-align: center; font-size: min(2.4vw, 3vh); opacity: 0.8; }
+  .trophy {
+    display: flex; flex-direction: column; align-items: center; gap: 0.4vmin;
+    width: min(10vw, 11vh); text-decoration: none; color: inherit;
+    font-size: min(2.2vw, 2.8vh); line-height: 1.15;
+  }
+  .trophy .icon { font-size: 2.6em; line-height: 1.1; }
+  .trophy.locked .icon, .trophy.soon .icon { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
+  .trophy.locked, .trophy.soon { opacity: 0.75; }
+  .trophy.won .what { color: #ffcf33; }
+  .trophy.ready .icon { filter: drop-shadow(0 0 1.2vmin #ffcf33); }
+  .trophy .what { white-space: nowrap; }
+  .trophy.ready .what { background: #ffcf33; color: #1b2a4a; border-radius: 2em; padding: 0.1em 0.7em; }
+  a.trophy:active { transform: translateY(0.5vh); }
+  a.trophy:focus-visible { outline: 5px solid #fff; outline-offset: 4px; border-radius: 1vmin; }
+  @media (prefers-reduced-motion: no-preference) {
+    .trophy.ready .icon { animation: glow 1.1s ease-in-out infinite alternate; }
+  }
+  @keyframes glow { to { transform: scale(1.15) rotate(-6deg); } }
+
   /* Games */
   #games { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vmin; }
   .game {
@@ -120,6 +142,7 @@
   <h1 id="hello">Who's playing?</h1>
   <div id="players"></div>
   <button id="edit" hidden>✏️ Change</button>
+  <div id="shelf" role="group" aria-label="Trophies"></div>
   <div id="games">
     <a class="game mirror" id="mirror" href="word-mirror/"><img class="cover" src="art/cover-mirror.webp" alt="" draggable="false"><span class="label">Word Mirror</span></a>
     <a class="game builder" data-game="word-builder" href="word-builder/"><img class="cover" src="art/cover-builder.webp" alt="" draggable="false"><span class="label">Word Builder</span></a>
@@ -154,12 +177,12 @@
         <button type="submit" class="btn go" id="save">Save</button>
       </div>
       <div id="dangerRow" hidden>
-        <button type="button" class="btn warn" id="reset">Reset stars and levels</button>
+        <button type="button" class="btn warn" id="reset">Reset stars, levels and trophies</button>
         <button type="button" class="btn warn" id="remove">Delete player</button>
       </div>
       <p id="note">Pictures and names stay on this device. Nothing is sent anywhere.</p>
     </form>
   </dialog>
-  <script type="module" src="home.js?v=5"></script>
+  <script type="module" src="home.js?v=6"></script>
 </body>
 </html>

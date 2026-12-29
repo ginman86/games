@@ -10,7 +10,7 @@
 // so games register a function here to wake their sound up again.
 
 import { audio } from './audio.js?v=1';
-import { LINES, clipName, clipsFor } from './lines.js?v=2';
+import { LINES, clipName, clipsFor } from './lines.js?v=3';
 
 const GAP_S = 0.12; // between one recording and the next
 const wakers = new Set();
@@ -24,14 +24,16 @@ const AFTER_TAP_MS = 100; // lets the tap itself say something first
 let loading = false;
 let waiting = null; // { text, pitch } held until its recording can play
 
-// Fetches a game's recordings, ready to play. Call once, when it opens.
-export function loadVoice(name) {
-  game = name;
+const asked = new Set(); // recordings already sent for
+
+function fetchClips(lines) {
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Offline) return;
   loading = true;
   const decoder = new Offline(1, 1, 44100); // works before the first tap, unlike the real output
-  for (const clip of new Set((LINES[name] ?? []).map(clipName))) {
+  for (const clip of new Set(lines.map(clipName))) {
+    if (asked.has(clip)) continue;
+    asked.add(clip);
     fetch(new URL(`./voice/${clip}.m4a?v=1`, import.meta.url))
       .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(res.status))))
       .then((data) => new Promise((done, fail) => decoder.decodeAudioData(data, done, fail)))
@@ -39,6 +41,18 @@ export function loadVoice(name) {
       .catch(() => lost.add(clip)) // the computer's voice says it instead
       .then(sayWaiting);
   }
+}
+
+// Fetches a game's recordings, ready to play. Call once, when it opens.
+export function loadVoice(name) {
+  game = name;
+  fetchClips([...(LINES[name] ?? []), ...LINES.everywhere]);
+}
+
+// Fetches only the lines said in every game, for a game with no recordings
+// of its own.
+export function loadEverywhere() {
+  fetchClips(LINES.everywhere);
 }
 
 // Plays the recordings for `text`. False if there are none, or no output yet.

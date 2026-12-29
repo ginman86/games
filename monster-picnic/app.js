@@ -4,9 +4,10 @@
 import { MAX_LEVEL, makeProblem, Picnic } from './picnic.js?v=2';
 import { Progress } from '../shared/progress.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=4';
+import { orChallenge } from '../shared/unlock.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech, voiceState, loadVoice } from '../shared/voice.js?v=4';
+import { say, onSpeech, voiceState, loadVoice } from '../shared/voice.js?v=5';
 import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
@@ -292,7 +293,7 @@ function party() {
   confetti();
   setTimeout(sound.fanfare, 300);
   setTimeout(() => say(moved === 'up' ? `${problem.each} each! Level up!` : `${problem.each} each! Yum yum!`), 700);
-  timer = setTimeout(newRound, NEXT_PICNIC_MS);
+  timer = setTimeout(() => orChallenge(profiles, newRound), NEXT_PICNIC_MS);
 }
 
 function renderTop() {

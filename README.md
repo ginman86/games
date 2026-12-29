@@ -14,9 +14,15 @@ A small library of games for young children. Each one is a plain web page in its
 
 The home page lets each child make a player with a name, an age and a picture taken with the camera (or an animal face). Tap a player to choose who is playing; their stars and levels are then kept apart from everyone else. Tap them again to play as a guest.
 
-"Change" opens the chosen player to rename them, retake the picture, reset their stars and levels, or delete them. Reset and delete need a second tap.
+"Change" opens the chosen player to rename them, retake the picture, reset their stars, levels and trophies, or delete them. Reset and delete need a second tap.
 
 Everything is kept in the browser on that device (local storage). Nothing is sent anywhere, and there is no way to move players between devices. Safari can clear this storage for a site that has not been opened for a while; adding the page to the Home Screen makes that much less likely.
+
+## Trophies
+
+A player's stars from all the games are added up. At 15, 25, 40, 60, 80 and 100 stars a challenge unlocks: a "Challenge unlocked!" banner appears at the end of that round, with "Play now" or "Later". Winning the challenge earns a trophy, shown on the home page under the players. A challenge can be tried as often as it takes, and a won one can be played again. The home page shows which trophies are won, which are ready to be played for, and how many stars the rest need.
+
+Trophies are kept on a player, so a guest is not offered challenges. Word Mirror has no stars and does not count.
 
 The players' names are also passed to Word Mirror as special names. Age only sets the level a player starts on (Monster Towers and Pizza Party always start on level 1).
 

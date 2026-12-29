@@ -3,6 +3,7 @@
 
 import { Profiles, deviceStorage } from './shared/profiles.js?v=4';
 import { avatar } from './shared/avatar.js?v=1';
+import { shelf, challengeUrl } from './shared/trophies.js?v=1';
 import './shared/nozoom.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,19 @@ function playerButton(profile) {
   return b;
 }
 
+// One trophy for each star milestone: won, ready to be won, or still locked.
+function trophy(t, playing) {
+  const open = playing && (t.state === 'won' || t.state === 'ready');
+  const el = document.createElement(open ? 'a' : 'span');
+  const state = playing ? t.state : t.state === 'soon' ? 'soon' : 'locked';
+  el.className = `trophy ${state}`;
+  if (open) el.href = challengeUrl(t).slice(3); // the home page is one folder up from the games
+  const what = { won: 'Won!', ready: '▶ Play', locked: `${t.stars} ⭐`, soon: 'Soon' }[state];
+  el.setAttribute('aria-label', { won: `Trophy won. Play again`, ready: `Play for a trophy`, locked: `Trophy at ${t.stars} stars`, soon: `Trophy at ${t.stars} stars, coming soon` }[state]);
+  el.innerHTML = `<span class="icon">${t.icon}</span><span class="what">${what}</span>`;
+  return el;
+}
+
 function render() {
   const me = profiles.current();
   const add = document.createElement('button');
@@ -43,6 +57,14 @@ function render() {
   $('players').replaceChildren(...profiles.list().map(playerButton), add);
   $('hello').textContent = me ? `Hi ${me.name}! Pick a game` : profiles.list().length ? "Who's playing?" : 'Pick a game';
   $('edit').hidden = !me;
+
+  const trophies = shelf(profiles.totalStars(), profiles.trophies()).map((t) => trophy(t, Boolean(me)));
+  if (!me) {
+    const note = document.createElement('p');
+    note.textContent = 'Pick a player to win trophies';
+    trophies.push(note);
+  }
+  $('shelf').replaceChildren(...trophies);
 
   // Stars so far on each game's button.
   for (const tile of document.querySelectorAll('.game[data-game]')) {
@@ -133,7 +155,7 @@ function openEditor(profile) {
   $('editorTitle').textContent = profile ? `Change ${profile.name}` : 'New player';
   $('name').value = profile?.name ?? '';
   $('dangerRow').hidden = !profile;
-  calm($('reset'), 'Reset stars and levels');
+  calm($('reset'), 'Reset stars, levels and trophies');
   calm($('remove'), 'Delete player');
   $('snap').hidden = false;
   $('snap').textContent = profile?.photo?.startsWith('data:') ? '🔄 Take it again' : '📸 Take picture';
@@ -198,7 +220,7 @@ $('form').addEventListener('submit', (e) => {
   }
   $('editor').close();
 });
-twoTaps($('reset'), 'Reset stars and levels', () => profiles.resetProgress(editing.id));
+twoTaps($('reset'), 'Reset stars, levels and trophies', () => profiles.resetProgress(editing.id));
 twoTaps($('remove'), 'Delete player', () => profiles.remove(editing.id));
 $('editor').addEventListener('close', () => {
   stopCamera();

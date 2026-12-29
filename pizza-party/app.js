@@ -4,9 +4,10 @@
 import { MAX_LEVEL, CUTS, makeProblem, sameRound, judge, shareInWords, Party } from './pizza.js?v=1';
 import { Progress } from '../shared/progress.js?v=1';
 import { Profiles, deviceStorage } from '../shared/profiles.js?v=4';
+import { orChallenge } from '../shared/unlock.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, hush, onSpeech, loadVoice } from '../shared/voice.js?v=4';
+import { say, hush, onSpeech, loadVoice } from '../shared/voice.js?v=5';
 import * as sound from '../shared/sound.js?v=1';
 import { wake } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
@@ -377,7 +378,7 @@ function celebrate() {
   sound.fanfare();
   // All in one go, so that one part cannot cut off another.
   say([`Everyone gets ${shareInWords(problem)}!`, problem.other && 'Fewer monsters, bigger slices!', levelUp && 'Level up!'].filter(Boolean).join(' '));
-  timer = setTimeout(() => newRound(), NEXT_ROUND_MS + (problem.other ? COMPARE_MS : 0));
+  timer = setTimeout(() => orChallenge(profiles, () => newRound()), NEXT_ROUND_MS + (problem.other ? COMPARE_MS : 0));
 }
 
 function renderTop() {

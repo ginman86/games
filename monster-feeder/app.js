@@ -6,9 +6,10 @@ import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=4';
+import { orChallenge } from '../shared/unlock.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say, onSpeech, voiceState } from '../shared/voice.js?v=4';
+import { say, onSpeech, voiceState } from '../shared/voice.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const monster = $('monster');
@@ -292,7 +293,7 @@ function party() {
   setTimeout(sound.burp, 350);
   setTimeout(sound.fanfare, 900);
   setTimeout(() => say(change === 'up' ? 'Yum yum! Level up!' : 'Yum yum!'), 1100);
-  nextTimer = setTimeout(newRound, NEXT_MONSTER_MS);
+  nextTimer = setTimeout(() => orChallenge(profiles, newRound), NEXT_MONSTER_MS);
 }
 
 // ---- Rounds ----

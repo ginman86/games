@@ -7,9 +7,10 @@ import * as sound from '../shared/sound.js?v=1';
 import { wake, audioState } from '../shared/audio.js?v=1';
 import '../shared/nozoom.js?v=1';
 import { Profiles, deviceStorage, startLevel } from '../shared/profiles.js?v=4';
+import { orChallenge } from '../shared/unlock.js?v=1';
 import { avatar } from '../shared/avatar.js?v=1';
 import { setUpMusic } from '../shared/music.js?v=3';
-import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=4';
+import { say as speak, onSpeech, voiceState } from '../shared/voice.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -322,7 +323,7 @@ function sold() {
   confetti();
   setTimeout(sound.kaching, 300);
   setTimeout(() => say(moved === 'up' ? 'Thank you! Level up!' : 'Thank you! Come again!'), 1100);
-  timer = setTimeout(newRound, NEXT_CUSTOMER_MS);
+  timer = setTimeout(() => orChallenge(profiles, newRound), NEXT_CUSTOMER_MS);
 }
 
 // ---- Rounds ----

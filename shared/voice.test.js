@@ -41,11 +41,11 @@ async function tap() {
 // A fresh copy of the voice each time; the sound output is shared, as on a page.
 let copy = 0;
 let last = null;
-async function open(game) {
+async function open(game, load = (voice) => voice.loadVoice(game)) {
   last?.hush(); // the copy before must not answer this test's taps
   spoken.length = played.length = fetches.length = 0;
   const voice = last = await import(`./voice.js?copy=${++copy}`);
-  voice.loadVoice(game);
+  load(voice);
   return voice;
 }
 async function arrive(...names) {
@@ -116,4 +116,20 @@ test('once loaded, recorded lines play straight away', async () => {
   voice.say("It won't share out evenly! Try another cut.");
   assert.deepEqual(played, ['it-wont-share-out-evenly', 'try-another-cut']);
   assert.deepEqual(spoken, []);
+});
+
+test('a line for every game plays from its recording in a game with no voice of its own', async () => {
+  const voice = await open(null, (v) => v.loadEverywhere());
+  assert.deepEqual(fetches.map((f) => f.name), ['challenge-unlocked']);
+  await arrive();
+  voice.say('Challenge unlocked!');
+  assert.deepEqual(played, ['challenge-unlocked']);
+  assert.deepEqual(spoken, []);
+});
+
+test('a game with a voice of its own also has the lines for every game', async () => {
+  const voice = await open('monster-picnic');
+  assert.ok(fetches.some((f) => f.name === 'challenge-unlocked'));
+  voice.loadEverywhere(); // asked for again: not fetched twice
+  assert.equal(fetches.filter((f) => f.name === 'challenge-unlocked').length, 1);
 });

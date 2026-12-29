@@ -5,6 +5,8 @@
 const count = (from, to, line) => Array.from({ length: to - from + 1 }, (_, i) => line(from + i));
 
 export const LINES = {
+  // Said in every game, whether or not it has other recordings.
+  everywhere: ['Challenge unlocked!'],
   'monster-towers': [
     'Where will they be level?', 'Now make them all the same!', 'All the same!', 'How tall?', 'Count one tower.',
     'You got it!', 'So close!', ...count(2, 8, (n) => `The average is ${n}.`), 'Not everybody fits!', 'Level up!',
@@ -34,6 +36,6 @@ export function clipName(line) {
 // The recordings that make up `text`, or null unless every part has one.
 export function clipsFor(game, text) {
   const sentences = text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
-  const known = LINES[game] ?? [];
+  const known = [...(LINES[game] ?? []), ...LINES.everywhere];
   return sentences.length && sentences.every((s) => known.includes(s)) ? sentences.map(clipName) : null;
 }

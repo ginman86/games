@@ -42,3 +42,10 @@ test('the games only say lines that are recorded', () => {
   };
   for (const [game, lines] of Object.entries(said)) for (const line of lines) assert.ok(clipsFor(game, line), `${game}: ${line}`);
 });
+
+test('lines for every game are known whichever game is open, or none', () => {
+  assert.deepEqual(clipsFor('monster-feeder', 'Challenge unlocked!'), ['challenge-unlocked']);
+  assert.deepEqual(clipsFor('pizza-party', 'Challenge unlocked!'), ['challenge-unlocked']);
+  assert.deepEqual(clipsFor(null, 'Challenge unlocked!'), ['challenge-unlocked']);
+  assert.deepEqual(clipsFor('pizza-party', 'Share them out! Challenge unlocked!'), ['share-them-out', 'challenge-unlocked']);
+});
